@@ -1,5 +1,7 @@
 # FE10 Recompiled
 
+[![CI](https://github.com/MisterPxl/FE10-Recompiled/actions/workflows/ci.yml/badge.svg)](https://github.com/MisterPxl/FE10-Recompiled/actions/workflows/ci.yml)
+
 A native PC port of **Fire Emblem: Radiant Dawn** (Wii, RFEE01), built from its decompilation. Windows x64
 comes first, macOS (ARM64) after. Emulation is not the goal: the game code is compiled and runs natively;
 Dolphin is only a reference for comparison.
@@ -22,6 +24,18 @@ The game is **not playable yet**. As of December 2026, on Windows x64:
   been checked against a Wii or Dolphin run yet. Nothing has been tried on macOS.
 
 Details, open tasks and good first tasks: [docs/STATUS.md](docs/STATUS.md).
+
+## Next objectives
+
+Tracked in the [Next Objectives milestone](https://github.com/MisterPxl/FE10-Recompiled/milestone/1) (pinned on
+the Issues tab):
+
+1. **Opening movie & boot progression (port):**
+   [#5 — Fix red-magenta colour cast in the opening movie](https://github.com/MisterPxl/FE10-Recompiled/issues/5)
+2. **Cross-codebase x64 correctness (port):**
+   [#7 — Finish and plug in the bit-field and ODR overlays](https://github.com/MisterPxl/FE10-Recompiled/issues/7)
+3. **Decompilation:**
+   [#2 — Match the remaining 258 game functions (RFEE01 rev1 / rev0)](https://github.com/MisterPxl/FE10-Recompiled/issues/2)
 
 ## How it works
 

@@ -83,13 +83,18 @@ them; "verified" means compared with a named reference.
 
 ## Open tasks
 
-In priority order. *Good first task* marks self-contained items.
+In priority order. The immediate priorities are tracked in the
+[Next Objectives milestone](https://github.com/MisterPxl/FE10-Recompiled/milestone/1)
+([#5](https://github.com/MisterPxl/FE10-Recompiled/issues/5),
+[#7](https://github.com/MisterPxl/FE10-Recompiled/issues/7),
+[#2](https://github.com/MisterPxl/FE10-Recompiled/issues/2)). *Good first task* marks self-contained items.
 
 **1. Get past the opening movie**
 
-- [ ] Fix the movie's colours, channel by channel against the reference of `check_native_thp_player`. Untested
-  leads: a chroma plane not uploaded again each frame (one plane's worth of bytes is missing), or the game's
-  TEV setup (`GXSetTevColorS10`, constant colours).
+- [ ] Fix the movie's colours, channel by channel against the reference of `check_native_thp_player`
+  ([#5](https://github.com/MisterPxl/FE10-Recompiled/issues/5)). Untested leads: a chroma plane not uploaded
+  again each frame (one plane's worth of bytes is missing), or the game's TEV setup (`GXSetTevColorS10`,
+  constant colours).
 - [ ] Run the bench past the movie with scripted inputs and captures; fix the next blocker.
 - [ ] Explain the two `GXEnd` warnings per frame and the missing logos.
 
@@ -97,10 +102,11 @@ In priority order. *Good first task* marks self-contained items.
 
 - [ ] Apply the bit-field decision ([AGENTS.md](../AGENTS.md)): finish and plug in `native_bitfield_overlay.py`
   and `native_bitfield_exceptions_overlay.py` (written, unplugged), then rerun the bit-field, save,
-  Dolphin-save, NAND, proc-payload and display probes and the bench.
+  Dolphin-save, NAND, proc-payload and display probes and the bench
+  ([#7](https://github.com/MisterPxl/FE10-Recompiled/issues/7)).
 - [ ] Finish `native_odr_overlay.py` (written, never plugged in). Types used by a fallback must stay shared
   (`LogE::clear` broke). Reach zero unexplained collisions (`Col::operator=`, `Slot::operator=`), then decide on
-  removing `native_unit_slot_overlay.py`.
+  removing `native_unit_slot_overlay.py` ([#7](https://github.com/MisterPxl/FE10-Recompiled/issues/7)).
 - [ ] Extend `native_float_abi_inventory.py` from bridge calls to calls between game functions (decided: after
   the movie colours and the missing GX exports).
 - [ ] Convert the 40 remaining proc data groups, and procs with a Wii `pad[0x30]` header, as they are reached.
@@ -142,8 +148,10 @@ In priority order. *Good first task* marks self-contained items.
 
 - [ ] Update from upstream regularly; rerun the chain for both revisions.
 - [ ] Check that the C fallbacks behave like the original (exactness not required).
-- [ ] Match the remaining 258 functions (`public-base/overlay/`, one file per function). 28 of our files are
-  offered in [Cenzo239/radiant-dawn-decomp#4](https://github.com/Cenzo239/radiant-dawn-decomp/pull/4).
+- [ ] Match the remaining 258 functions (`public-base/overlay/`, one file per function, or upstream in
+  [Cenzo239/radiant-dawn-decomp](https://github.com/Cenzo239/radiant-dawn-decomp);
+  [#2](https://github.com/MisterPxl/FE10-Recompiled/issues/2)). 28 of our files are offered in
+  [Cenzo239/radiant-dawn-decomp#4](https://github.com/Cenzo239/radiant-dawn-decomp/pull/4).
 - [ ] Find why some functions with an exact source stay linked as assembly.
 - [ ] Check the license of `lib/mhtri` in the public project.
 
