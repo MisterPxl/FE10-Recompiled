@@ -21,7 +21,7 @@ them; "verified" means compared with a named reference.
 
 | Area | State | Current blocking point |
 | --- | --- | --- |
-| Build (compile) | Done for Windows x64 | Reference toolchain install not documented yet ([BUILD.md](BUILD.md)) |
+| Build (compile) | Done for Windows x64 | None (Windows x64); macOS untried |
 | Link | In progress | 630 unresolved symbols; no standalone executable |
 | Boot | Runs | Nothing after the opening movie is reached |
 | Graphics | In progress | Wrong movie colours |
@@ -118,7 +118,7 @@ In priority order. The immediate priorities are tracked in the
 - [x] Script the DOL label inventory and layout measurements the link reuses (`tools/native/dol/native_dol_generate.py`).
 - [x] *Good first task:* make the hard-coded paths of the `run_native_*.ps1` launchers parameters (`native_env.ps1` + optional `.local/native-config.ps1`).
 - [x] *Good first task:* record the Aurora bridge configure command and add a Python requirements file (`build_aurora_bridge.ps1`, `requirements.txt`).
-- [ ] Document the reference toolchain install in `.tools/decomp-toolchains/`.
+- [x] Document the reference toolchain install in `.tools/decomp-toolchains/` ([BUILD.md](BUILD.md)).
 - [ ] Produce a game executable that is not the bench.
 
 **4. Subsystems**

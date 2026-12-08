@@ -23,8 +23,9 @@ game files, and without that toolchain, most scripts only start and print their 
 
 ## Main entry points
 
-Run from the repository root with the Python of decompdecomp (`.tools/decompdecomp/.venv/Scripts/python.exe`);
-the scripts use `capstone` and `pyelftools`.
+Run from the repository root with a Python 3.10+ virtual environment with `requirements.txt` installed
+(`.venv\Scripts\python.exe` on Windows; the launchers also fall back to
+`.tools\decompdecomp\.venv\Scripts\python.exe` or `python` on `PATH`).
 
 - Compile the reconstructed sources: `tools/native/native_compile_public.py` (`--clang`, `--tree`, `--mode sources`, `--out`).
 - Link them with `native-port/` and the Aurora bridge: `tools/native/native_link_public.py` (`--sources`, `--fallbacks`, `--report`).

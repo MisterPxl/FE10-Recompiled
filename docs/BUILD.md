@@ -17,15 +17,17 @@ Nothing from the game is in this repository. Game files and generated artefacts 
 - **Windows x64**, the only platform tried. No minimum version is set.
 - **Your own RFEE01 disc image(s)**: the revision 1 `main.dol`, and an image for the data files (the bench has
   run with a revision 0 image).
-- **LLVM-MinGW** `llvm-mingw-20261117-ucrt-x86_64` unpacked in `.tools/llvm-mingw/` (`clang`, `lld`,
-  `llvm-nm`, `llvm-objcopy`, `llvm-objdump`, `lldb`). The launchers auto-detect `.tools/llvm-mingw/*/bin` or
-  accept `-Clang` / `$env:FE10_LLVM_MINGW_BIN`.
-- **Python 3.10+** (tested with 3.12) with the packages pinned in [requirements.txt](../requirements.txt)
-  (`pip install -r requirements.txt`: `capstone`, `pyelftools`, `ninja`). The launchers auto-detect `.venv/`,
-  `.tools/decompdecomp/.venv/`, or `python` on `PATH` (overridable via `-Python` / `$env:FE10_PYTHON`).
-- **Reference toolchain** of the public decompilation in `.tools/decomp-toolchains/`: `mwcc/`, `dtk/dtk.exe`,
-  `gc-wii-binutils/`, `objdiff-cli/objdiff-cli.exe`, `sjiswrap/sjiswrap.exe`; `ninja.exe` next to
-  `python.exe`. **Gap:** installation not documented.
+- **LLVM-MinGW** `llvm-mingw-20261117-ucrt-x86_64` from
+  [mstorsjo/llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases/tag/20261117), unpacked in
+  `.tools/llvm-mingw/` (`clang`, `lld`, `llvm-nm`, `llvm-objcopy`, `llvm-objdump`, `lldb`). The launchers
+  auto-detect `.tools/llvm-mingw/*/bin` or accept `-Clang` / `$env:FE10_LLVM_MINGW_BIN`.
+- **Python 3.10+** (tested with 3.12) in a virtual environment (e.g. `.venv`) with the packages pinned in
+  [requirements.txt](../requirements.txt) (`pip install -r requirements.txt`: `capstone`, `pyelftools`,
+  `ninja`). Installing `ninja` in the venv places `ninja.exe` next to `python.exe`, which
+  `public_retarget_run.py` expects. The launchers auto-detect `.venv/`, `.tools/decompdecomp/.venv/`, or
+  `python` on `PATH` (overridable via `-Python` / `$env:FE10_PYTHON`).
+- **Reference toolchain** of the public decompilation in `.tools/decomp-toolchains/` (`mwcc/`, `dtk/dtk.exe`,
+  `gc-wii-binutils/`, `objdiff-cli/objdiff-cli.exe`, `sjiswrap/sjiswrap.exe`). See section 0 below.
 - **PowerShell** for the `run_native_*.ps1` launchers. On the maintainer's machine `powershell -File` is blocked
   by the execution policy; the launchers are run from a PowerShell session.
 - **CMake 3.25+ and Ninja** for the Aurora bridge.
@@ -33,6 +35,54 @@ Nothing from the game is in this repository. Game files and generated artefacts 
   at commit `f77492f74b0a81895511220bafa6bdc7e8bb9734` (its CMake build fetches Dawn, SDL3, libpng and zlib-ng;
   `build_aurora_bridge.ps1` downloads the pinned `nod` package).
 - Optional: a real save `FE10_US.dat` (Dolphin NAND or Wii) for `check_native_save_dolphin.py`.
+
+## 0. Reference toolchain (`.tools/decomp-toolchains/`)
+
+Required on Windows for `public_retarget_run.py` (step 2) and `dtk disc extract` (step 1). None of these
+binaries are tracked in the repository.
+
+| Tool | Version | Source | Destination | SHA-256 |
+| --- | --- | --- | --- | --- |
+| `dtk` | `v1.8.4` | [encounter/decomp-toolkit](https://github.com/encounter/decomp-toolkit/releases/download/v1.8.4/dtk-windows-x86_64.exe) | `.tools/decomp-toolchains/dtk/dtk.exe` | `6a693e95aa4d30acccc673343302a4abdfa3146bd0fb15cb1a2bce924cbc782a` |
+| `gc-wii-binutils` | `2.42-2` | [encounter/gc-wii-binutils](https://github.com/encounter/gc-wii-binutils/releases/download/2.42-2/windows-x86_64.zip) | `.tools/decomp-toolchains/gc-wii-binutils/` | `bd95bd57607efb45c437e97b77ec199073e242869027eb72196b0720611bb1c1` |
+| `mwcc` (CodeWarrior) | `20251118` | [files.decomp.dev](https://files.decomp.dev/compilers_20251118.zip) (proprietary) | `.tools/decomp-toolchains/mwcc/` | `69b0d4980a2eccea4ae6e70b486714b5190cb6c75e3bc7b8fb5878a8854d0d1c` |
+| `objdiff-cli` | `v3.8.2` | [encounter/objdiff](https://github.com/encounter/objdiff/releases/download/v3.8.2/objdiff-cli-windows-x86_64.exe) | `.tools/decomp-toolchains/objdiff-cli/objdiff-cli.exe` | `36d229ac6ce74a26b47f42cf86ea8e808d8cd834a54aa62d7ed3f47b765d971b` |
+| `sjiswrap` | `v1.2.2` | [encounter/sjiswrap](https://github.com/encounter/sjiswrap/releases/download/v1.2.2/sjiswrap-windows-x86.exe) | `.tools/decomp-toolchains/sjiswrap/sjiswrap.exe` | `01d50fa1148cfc3c3b16658c6c9b1c0d9f5324cde79ed6c09ef8353af9d63adf` |
+
+From the repository root in PowerShell:
+
+```powershell
+$tc = ".tools/decomp-toolchains"
+$dl = "$tc/.downloads"
+foreach ($dir in @($dl, "$tc/dtk", "$tc/gc-wii-binutils", "$tc/mwcc", "$tc/objdiff-cli", "$tc/sjiswrap")) {
+  New-Item -ItemType Directory -Force $dir | Out-Null
+}
+
+$items = @(
+  @{ Url = "https://github.com/encounter/decomp-toolkit/releases/download/v1.8.4/dtk-windows-x86_64.exe";
+     Sha = "6a693e95aa4d30acccc673343302a4abdfa3146bd0fb15cb1a2bce924cbc782a"; Out = "$tc/dtk/dtk.exe" },
+  @{ Url = "https://github.com/encounter/objdiff/releases/download/v3.8.2/objdiff-cli-windows-x86_64.exe";
+     Sha = "36d229ac6ce74a26b47f42cf86ea8e808d8cd834a54aa62d7ed3f47b765d971b"; Out = "$tc/objdiff-cli/objdiff-cli.exe" },
+  @{ Url = "https://github.com/encounter/sjiswrap/releases/download/v1.2.2/sjiswrap-windows-x86.exe";
+     Sha = "01d50fa1148cfc3c3b16658c6c9b1c0d9f5324cde79ed6c09ef8353af9d63adf"; Out = "$tc/sjiswrap/sjiswrap.exe" },
+  @{ Url = "https://github.com/encounter/gc-wii-binutils/releases/download/2.42-2/windows-x86_64.zip";
+     Sha = "bd95bd57607efb45c437e97b77ec199073e242869027eb72196b0720611bb1c1"; Zip = "$dl/binutils.zip"; Dir = "$tc/gc-wii-binutils" },
+  @{ Url = "https://files.decomp.dev/compilers_20251118.zip";
+     Sha = "69b0d4980a2eccea4ae6e70b486714b5190cb6c75e3bc7b8fb5878a8854d0d1c"; Zip = "$dl/compilers_20251118.zip"; Dir = "$tc/mwcc" }
+)
+
+foreach ($it in $items) {
+  $target = if ($it.Zip) { $it.Zip } else { $it.Out }
+  Invoke-WebRequest -Uri $it.Url -OutFile $target
+  $actual = (Get-FileHash -Algorithm SHA256 $target).Hash.ToLowerInvariant()
+  if ($actual -ne $it.Sha) { throw "SHA-256 mismatch for $($it.Url): got $actual" }
+  if ($it.Zip) { Expand-Archive -Path $it.Zip -DestinationPath $it.Dir -Force }
+}
+```
+
+Both archives extract directly into their destination folders (`gc-wii-binutils/powerpc-eabi-*.exe` and
+`mwcc/GC/`, `mwcc/Wii/`, etc.). Make sure you invoke `public_retarget_run.py` with the venv Python
+(`.venv\Scripts\python.exe`) so that `ninja.exe` sits alongside `python.exe`.
 
 ## 1. Game files
 
@@ -156,7 +206,7 @@ Exit code 1 is expected while unresolved symbols remain, with `unresolved.tsv`, 
 ```powershell
 python tools/native/checks/check_native_main_after_display.py --sources .local/diagnostics/native-public-<name> `
   --link-report .local/diagnostics/native-link-<name> --dol .local/orig-rev1/RFEE01/sys/main.dol `
-  --main-object .local/native-fallbacks/rd-rev1-windows-20261206-x64-gfx-thp-3/obj/main.obj `
+  --main-object .local/native-fallbacks/<lot>/obj/main.obj `
   --aurora-source .local/references/aurora --aurora-import-library .local/aurora-bridge-win64/libfe10_aurora.dll.a `
   --runtime-dir .local/aurora-bridge-win64 --runtime-dir <each runtime DLL folder> --disc <image> `
   --report .local/diagnostics/check-<name>
@@ -202,6 +252,5 @@ All take `--report`. Run those covering what you changed.
 
 ## Remaining gaps for a fresh clone
 
-1. Reference toolchain in `.tools/decomp-toolchains/`: no install procedure documented yet (needed for `public_retarget_run.py`).
-2. Revision 0 `main.dol`: default path inside the old workshop (only needed for `--revision 0`, pass `--dol`).
-3. Only revision 1 code with a revision 0 disc image has been run; a revision 1 image is untried for data.
+1. Revision 0 `main.dol`: default path inside the old workshop (only needed for `--revision 0`, pass `--dol`).
+2. Only revision 1 code with a revision 0 disc image has been run; a revision 1 image is untried for data.
