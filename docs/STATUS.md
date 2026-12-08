@@ -7,11 +7,12 @@ As of December 2026. How to build and run: [BUILD.md](BUILD.md). Findings on FE1
 
 FE10 (RFEE01, revision 1) compiles for Windows x64, and its compiled `main` runs on a test bench. It reads the
 disc through Aurora, initialises the original sound stack, runs the game's process (proc) scripts and plays
-the opening movie for 100 seconds without a fault. The movie's colours are wrong, and nothing after it has
-been reached: no logo, title screen, menu, map or battle. **The game is not playable.** The bench is not a
-finished program: 630 symbols are still unresolved, and each becomes a stub that stops the program when
-called. Nothing has been compared with a Wii or Dolphin run, except that a probe reads a real Dolphin save and
-writes it back byte for byte. macOS has not been tried.
+the opening movie without a fault, with colours verified against `gop.thp`. Scripted input (`wpad0 PLUS`) skips
+the movie and reaches the next scene, where the bench crashes in `fn_80291188` (`strcmp`, called from
+`fn_801194FC` / `fn_80109DF8`). No logo, title screen, menu, map or battle has been displayed yet. **The game
+is not playable.** The bench is not a finished program: 629 symbols are still unresolved, and each becomes a
+stub that stops the program when called. Nothing has been compared with a Wii or Dolphin run, except that a
+probe reads a real Dolphin save and writes it back byte for byte. macOS has not been tried.
 
 A *probe* is a small program under `tools/` that tests one subsystem (`check_native_*`). The *bench*
 (`check_native_main_after_display.py`) links the whole game and runs `main`. "Runs" below means on one of
@@ -22,20 +23,20 @@ them; "verified" means compared with a named reference.
 | Area | State | Current blocking point |
 | --- | --- | --- |
 | Build (compile) | Done for Windows x64 | None (Windows x64); macOS untried |
-| Link | In progress | 630 unresolved symbols; no standalone executable |
-| Boot | Runs | Nothing after the opening movie is reached |
-| Graphics | In progress | Wrong movie colours |
+| Link | In progress | 629 unresolved symbols; no standalone executable |
+| Boot | Runs | Skips opening movie with scripted input, then crashes in `fn_80291188` (`fn_801194FC` / `fn_80109DF8`) |
+| Graphics | In progress | Logos not seen; two `GXEnd` vertex-size warnings per frame |
 | Audio | In progress | The game has not requested a sound yet; sound objects not ported |
-| Video (THP) | In progress | Same colours; movie sound in the game not checked |
+| Video (THP) | In progress | Opening movie colours verified against `gop.thp`; movie sound and pacing in the game not checked |
 | Saves | In progress | Save and load not reached in the game |
-| Input | In progress | No effect observed in the game; real controller untried |
+| Input | In progress | Scripted `wpad0 PLUS` skips opening movie; real controller untried |
 | Game logic | In progress | Layout and ABI issues across the code |
 
 - **Build.** All 2,903 translation units compile with LLVM-MinGW clang, with 0 errors: the per-function game
   sources of the public base (`TARGET_PC=1`, `FE10_NONMATCHING`) and library sources from `lib/` (audio SDK,
   nw4r snd, MEM, SC). PC changes come from `native-port/` and from Python overlays under `tools/` that write
   `#if TARGET_PC` blocks into a generated copy of the tree.
-- **Link.** The strict link (game, fallback lot, `native-port/`, Aurora bridge) leaves 630 unresolved symbols
+- **Link.** The strict link (game, fallback lot, `native-port/`, Aurora bridge) leaves 629 unresolved symbols
   and 0 duplicates, mostly DOL data labels (`lbl_*`) and virtual tables. DOL data whose layout was measured is
   placed at link time.
 - **Boot.** `main` reads about 30 files from the disc, unpacks compressed ones, builds the game font, starts the
@@ -44,8 +45,9 @@ them; "verified" means compared with a named reference.
 - **Graphics.** GX and VI come from Aurora (Dawn, Direct3D 12) through a bridge DLL built from
   `native-port/aurora/`. Texture objects keep the 0x20-byte console layout through an adapter; TPL binding is
   native; the game's direct GX FIFO writes go to Aurora. Frames can be captured (`FE10_CAPTURE_DIR`) or shown
-  (`FE10_WINDOW=1`). The opening movie has correct brightness but a red-magenta cast; the logos were never
-  seen; Aurora warns twice per frame about `GXEnd` vertex sizes. The HOME menu is a native stand-in with no menu.
+  (`FE10_WINDOW=1`). The opening movie renders with all three Y/U/V planes and verified RGB colours (39–48 dB
+  per channel against `gop.thp`); the logos were never seen; Aurora warns twice per frame about `GXEnd` vertex
+  sizes. The HOME menu is a native stand-in with no menu.
 - **Audio.** The original AX, AXFX, DSP and nw4r snd code runs on a silent fake DSP plus the AX mixer of
   Recharged (CC0, `native-port/ax_mixer/`), with host output. In a probe, disc sounds and a stream played
   through nw4r match a model of the mixer exactly and an independent ADPCM decoding within 2.63 LSB. On the
@@ -75,7 +77,7 @@ them; "verified" means compared with a named reference.
 - **Native build: no assembly.** PowerPC code cannot run on x64. Each function's own source file is compiled,
   so the 8,929 exact sources are used as C or C++.
 - **C fallbacks.** The 258 gaps come from a *fallback lot* built in one command by `native_fallbacks.py` from
-  `public-base/fallbacks/`: 129 upstream `equiv/`, 45 upstream `wip/` (36 with minimal portability patches), and
+  `public-base/fallbacks/`: 129 upstream `equiv/`, 45 upstream `wip/` (38 with minimal portability patches), and
   84 self-contained CC0 stand-ins. **None has been checked to behave like the original.** Native overlays adapt
   the resource manager, heap, movie player, GX FIFO and float argument order automatically at build time.
 - **Library code.** `SoundArchivePlayer` is approximated. `fn_80291CEC` (`itoa`), `fn_80290EAC` (`rand`),
@@ -91,11 +93,11 @@ In priority order. The immediate priorities are tracked in the
 
 **1. Get past the opening movie**
 
-- [ ] Fix the movie's colours, channel by channel against the reference of `check_native_thp_player`
-  ([#5](https://github.com/MisterPxl/FE10-Recompiled/issues/5)). Untested leads: a chroma plane not uploaded
-  again each frame (one plane's worth of bytes is missing), or the game's TEV setup (`GXSetTevColorS10`,
-  constant colours).
-- [ ] Run the bench past the movie with scripted inputs and captures; fix the next blocker.
+- [x] Fix the movie's colours, channel by channel against the reference of `check_native_thp_player`
+  ([#5](https://github.com/MisterPxl/FE10-Recompiled/issues/5)). Fixed by patching fallback `fn_80021EF8` and
+  `fn_8002230C` to share the `lbl_803BF878`..`lbl_803BFAD8` GX state cache symbols with `fn_80021754.c`.
+- [ ] Run the bench past the movie with scripted inputs and captures; fix the next blocker (`fn_80291188` /
+  `strcmp` crash from `fn_801194FC` <- `fn_80109DF8` right after skipping the movie with `wpad0 PLUS`).
 - [ ] Explain the two `GXEnd` warnings per frame and the missing logos.
 
 **2. Correctness across the code**

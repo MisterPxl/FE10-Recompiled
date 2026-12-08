@@ -37,12 +37,14 @@
   {
     "name": "fn_80021EF8",
     "origin": "public:wip",
-    "path": "src/game/rA_800068A0/wip/fn_80021EF8_r20.c"
+    "path": "src/game/rA_800068A0/wip/fn_80021EF8_r20.c",
+    "patch": "fn_80021EF8.patch"
   },
   {
     "name": "fn_8002230C",
     "origin": "public:wip",
-    "path": "src/game/rA_800068A0/wip/fn_8002230C_r20.c"
+    "path": "src/game/rA_800068A0/wip/fn_8002230C_r20.c",
+    "patch": "fn_8002230C.patch"
   },
   {
     "name": "fn_800250B0",

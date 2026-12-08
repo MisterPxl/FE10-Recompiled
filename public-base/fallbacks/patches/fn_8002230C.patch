@@ -1,0 +1,108 @@
+--- a/src/game/rA_800068A0/wip/fn_8002230C_r20.c
++++ b/src/game/rA_800068A0/wip/fn_8002230C_r20.c
+@@ -138,30 +138,14 @@
+ extern const GXColor8 lbl_804CCC5C;
+ extern const GXColor8 lbl_804CCC60;
+ typedef struct GXBlock8 { u32 w[8]; } GXBlock8;
+-/* lbl_803B7878 is the pooled .bss of this translation unit: the sine table and the GX state caches are separate
+-   file statics (the original fills the 8-entry table through its own base register). Same memory as GXCache above. */
+-s16 sSinTbl[0x4000];
+-u32 s8000[16];
+-u32 s8040[16];
+-u32 s8080[16];
+-u32 s80C0[16];
+-u32 s8100[16];
+-u32 s8140[16];
+-u32 s8180[8];
+-u32 s81A0[16];
+-u32 s81E0[16];
+-u32 s8220[16];
+-u32 s8260[64];
+-/* The sine table initialiser (matched in fn_8001E1A4.cpp) is repeated here because it is the function of this
+-   translation unit that puts sSinTbl at the head of the pool. */
+ extern f64 fn_80295940(f64);
+ extern void fn_80006D00(f32);
+ void fn_8001E44C(void) {
+     int i;
+     for (i = 0; i < 0x4000; i++) {
+         f32 v = fn_80295940(6.2831855f * i / 16384.0f);
+         v *= 16384.0f;
+-        sSinTbl[i] = v;
++        lbl_803B7878.sinTbl[i] = v;
+     }
+     fn_80006D00(1.0f);
+ }
+@@ -170,9 +154,9 @@
+     int i;
+     if (lbl_804CB0EA == 0) return;
+     for (i = 0; i < 16; i++) {
+-        if (s8220[i] != 0) {
++        if (lbl_803BFA98[i] != 0) {
+             fn_80306F9C(i, 0, 0);
+-            s8220[i] = 0;
++            lbl_803BFA98[i] = 0;
+             lbl_804CB0EA = 1;
+         }
+     }
+@@ -182,14 +166,14 @@
+     int i;
+     if (lbl_804CB0E9 == 0) return;
+     for (i = 0; i < 16; i++) {
+-        if (s81A0[i] != 0) {
++        if (lbl_803BFA18[i] != 0) {
+             fn_80306EFC(i, 0);
+-            s81A0[i] = 0;
++            lbl_803BFA18[i] = 0;
+             lbl_804CB0E9 = 1;
+         }
+-        if (s81E0[i] != 0) {
++        if (lbl_803BFA58[i] != 0) {
+             fn_80306F4C(i, 0);
+-            s81E0[i] = 0;
++            lbl_803BFA58[i] = 0;
+             lbl_804CB0E9 = 1;
+         }
+     }
+@@ -197,21 +181,22 @@
+ }
+ 
+ void fn_8002230C(void) {
++    static const GXColor8 colors[2] = {{0xFF, 0xFF, 0xFF, 0xFF}, {0xFF, 0xFF, 0xFF, 0xFF}};
+     int i;
+     for (i = 0; i < 16; i++) {
+-        s8000[i] = -1;
+-        s8080[i] = -1;
+-        s80C0[i] = -1;
+-        s8100[i] = -1;
+-        s8140[i] = -1;
+-        s8040[i] = -1;
+-        s8220[i] = -1;
++        lbl_803BF878[i] = -1;
++        lbl_803BF8F8[i] = -1;
++        lbl_803BF938[i] = -1;
++        lbl_803BF978[i] = -1;
++        lbl_803BF9B8[i] = -1;
++        lbl_803BF8B8[i] = -1;
++        lbl_803BFA98[i] = -1;
+     }
+     for (i = 0; i < 8; i++) {
+-        s8180[i] = -1;
++        lbl_803BF9F8[i] = -1;
+     }
+     for (i = 0; i < 64; i++) {
+-        s8260[i] = -1;
++        ((u32 *)lbl_803BFAD8)[i] = -1;
+     }
+     lbl_804CB0B8 = -1;
+     lbl_804CB0BC = -1;
+@@ -229,8 +214,8 @@
+     lbl_804CB0E6 = 0;
+     lbl_804CB0E7 = 0;
+     lbl_804CB0E8 = 1;
+-    fn_803055E4(4, lbl_804CCC5C);
+-    fn_803056BC(4, lbl_804CCC60);
++    fn_803055E4(4, colors[0]);
++    fn_803056BC(4, colors[1]);
+     fn_803077C4(0);
+     fn_80307798(1);
+     lbl_804CB0EA = 1;
