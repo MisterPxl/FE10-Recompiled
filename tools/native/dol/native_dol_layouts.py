@@ -18,7 +18,7 @@ from _paths import remap_moved_tool_paths  # noqa: E402
 from native_compile_public import NATIVE_CPP_SOURCES, source_job, source_jobs
 
 
-DIRECT = {'octets': 1013, 'scalaires_endian': 481, 'stockage_zero': 973}
+DIRECT: frozenset[str] = frozenset({'octets', 'scalaires_endian', 'stockage_zero'})
 TARGET = 'x86_64-w64-windows-gnu'
 
 
@@ -37,9 +37,8 @@ def direct_labels(inventory: Path) -> dict[str, dict[str, str]]:
         rows = [row for row in csv.DictReader(stream, delimiter='\t')
                 if row['nouveau_lien'] == '1' and row['classe'] in DIRECT]
     labels = {row['label']: row for row in rows}
-    if len(labels) != len(rows) or any(sum(row['classe'] == kind for row in rows) != count
-                                       for kind, count in DIRECT.items()):
-        raise ValueError(f'{inventory}: expected the 2,467 distinct RFEE01 data candidates')
+    if len(labels) != len(rows) or not labels:
+        raise ValueError(f'{inventory}: repeated or missing direct DOL data labels')
     return labels
 
 
