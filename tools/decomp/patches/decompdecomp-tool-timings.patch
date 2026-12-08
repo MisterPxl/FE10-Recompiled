@@ -1,0 +1,644 @@
+diff --git a/src/decompnet/timing.py b/src/decompnet/timing.py
+new file mode 100644
+--- /dev/null
++++ b/src/decompnet/timing.py
+@@ -0,0 +1,115 @@
++"""Local tool timings, separate from agent output; never record prompts, source or error messages.
++
++Context follows MCP calls into their worker thread. Start records survive a stuck call; matching end
++records give elapsed time. Nested stages overlap and must not be added to their parent durations.
++"""
++
++import json
++import logging
++import os
++import threading
++import time
++import uuid
++from contextlib import contextmanager
++from contextvars import ContextVar
++from logging.handlers import RotatingFileHandler
++
++_logger = logging.getLogger("decompdecomp.timings")
++_logger.propagate = False
++_logger.addHandler(logging.NullHandler())
++_current = ContextVar("tool_timing", default=None)
++_enabled = False
++
++
++class _Handler(RotatingFileHandler):
++    def handleError(self, record):
++        pass  # diagnostics must never break a tool or flood the console when the disk is full
++
++
++def configure(path):
++    """Bound the diagnostic journal to 32 MiB, including three rotated files."""
++    global _enabled
++    _enabled = False
++    for handler in list(_logger.handlers):
++        _logger.removeHandler(handler)
++        handler.close()
++    try:
++        path.parent.mkdir(parents=True, exist_ok=True)
++        handler = _Handler(path, maxBytes=8 * 1024 * 1024, backupCount=3, encoding="utf-8")
++    except OSError:
++        _logger.addHandler(logging.NullHandler())
++        return
++    handler.setFormatter(logging.Formatter("%(message)s"))
++    _logger.addHandler(handler)
++    _logger.setLevel(logging.INFO)
++    _enabled = True
++
++
++def _emit(**fields):
++    if not _enabled or _current.get() is None:
++        return
++    try:
++        _logger.info(json.dumps({**_current.get(), "time": time.time(), "pid": os.getpid(),
++                                 "thread": threading.get_ident(), **fields}, ensure_ascii=True))
++    except Exception:  # diagnostics must not change a tool's verdict or exception
++        pass
++
++
++@contextmanager
++def span(stage, **fields):
++    """Inclusive wall time of one stage, correlated to its tool call."""
++    if not _enabled or _current.get() is None:
++        yield
++        return
++    span_id = uuid.uuid4().hex
++    started = time.perf_counter()
++    _emit(event="start", stage=stage, span_id=span_id, **fields)
++    outcome, error_type = "ok", None
++    try:
++        yield
++    except BaseException as exc:
++        outcome, error_type = "error", type(exc).__name__
++        raise
++    finally:
++        _emit(event="end", stage=stage, span_id=span_id,
++              elapsed_ms=round((time.perf_counter() - started) * 1000, 3),
++              outcome=outcome, error_type=error_type, **fields)
++
++
++@contextmanager
++def tool(name, agent, project):
++    """One root for both direct API tools and MCP tools (including the worker queue)."""
++    if not _enabled or _current.get() is not None:
++        yield
++        return
++    token = _current.set({"call_id": uuid.uuid4().hex, "tool": name,
++                          "agent": agent, "project": project})
++    try:
++        with span("tool"):
++            yield
++    finally:
++        _current.reset(token)
++
++
++def queued(started):
++    elapsed("worker_queue", started)
++
++
++def elapsed(stage, started, ended=None):
++    _emit(event="end", stage=stage,
++          elapsed_ms=round(((time.perf_counter() if ended is None else ended) - started) * 1000, 3))
++
++
++def result(stage, outcome):
++    _emit(event="result", stage=stage, outcome=outcome)
++
++
++@contextmanager
++def lock(underlying, stage):
++    """Preserve the lock's ownership and release rules; measure only acquisition."""
++    with span(stage):
++        underlying.acquire()
++    try:
++        yield
++    finally:
++        underlying.release()
+diff --git a/src/decompnet/app/cli.py b/src/decompnet/app/cli.py
+--- a/src/decompnet/app/cli.py
++++ b/src/decompnet/app/cli.py
+@@ -164,6 +164,9 @@
+     internal = home / ".decomp"
+     internal.mkdir(parents=True, exist_ok=True)
+     log = file_log(internal / "logs" / "decomp.log")  # from the first line on: whatever stops the app is in it
++    from .. import timing
++
++    timing.configure(internal / "logs" / "tool-timings.jsonl")
+     log.info("%s %s starting (%s)", edition.NAME, __import__("decompnet").__version__, sys.executable)
+     state_file = internal / "server.json"
+     restarted = _restart_state()
+diff --git a/src/decompnet/app/tools.py b/src/decompnet/app/tools.py
+--- a/src/decompnet/app/tools.py
++++ b/src/decompnet/app/tools.py
+@@ -4,6 +4,7 @@
+ from __future__ import annotations
+ 
+ import re
++import time
+ from importlib import resources
+ from typing import Callable
+ 
+@@ -11,7 +12,7 @@
+ from mcp.server.mcpserver import Context, MCPServer
+ from mcp.server.mcpserver.exceptions import ToolError
+ 
+-from .. import __version__, agents, consoles
++from .. import __version__, agents, consoles, timing
+ from ..network import CLAIM_ORDERS, Agent, NetworkError
+ from .engine import RomNetwork
+ 
+@@ -384,11 +385,15 @@
+ 
+ def _invoke(net: RomNetwork, agent: Agent, slug: str, name: str, args: dict) -> str:
+     """Every helper sees pulled changes before acting; only tools that write work need a second synchronization."""
+-    net.progress.sync(slug, force=True)
+-    result = HANDLERS[name](net, agent, slug, **_named(net, agent, slug, args))
+-    if name not in READ_ONLY:
+-        net.progress.sync(slug, force=True)
+-    return result
++    with timing.tool(name, agent.id, slug):
++        with timing.span("sync_before"):
++            net.progress.sync(slug, force=True)
++        with timing.span("handler"):
++            result = HANDLERS[name](net, agent, slug, **_named(net, agent, slug, args))
++        if name not in READ_ONLY:
++            with timing.span("sync_after"):
++                net.progress.sync(slug, force=True)
++        return result
+ 
+ 
+ def call(net: RomNetwork, agent: Agent, slug: str, name: str, args: dict) -> str:
+@@ -418,7 +423,14 @@
+         except NetworkError as e:
+             raise ToolError(str(e)) from None
+         try:
+-            return await anyio.to_thread.run_sync(lambda: _invoke(net, agent, slug, name, args))
++            with timing.tool(name, agent.id, slug):
++                queued_at = time.perf_counter()
++
++                def invoke():
++                    timing.queued(queued_at)
++                    return _invoke(net, agent, slug, name, args)
++
++                return await anyio.to_thread.run_sync(invoke)
+         except NetworkError as e:
+             raise ToolError(str(e)) from None
+ 
+diff --git a/src/decompnet/app/forkengine.py b/src/decompnet/app/forkengine.py
+--- a/src/decompnet/app/forkengine.py
++++ b/src/decompnet/app/forkengine.py
+@@ -26,7 +26,7 @@
+ from dataclasses import dataclass
+ from pathlib import Path
+ 
+-from .. import arch, classes, coffobj, consoles, similarity, structs, toolchains
++from .. import arch, classes, coffobj, consoles, similarity, structs, timing, toolchains
+ from ..forks import (
+     convention,
+     csource,
+@@ -162,7 +162,7 @@
+             finally:
+                 self._mine.depth -= 1
+             return
+-        with self._cond:
++        with timing.span("tree_shared_wait"), self._cond:
+             while self._writer is not None or self._waiting:
+                 self._cond.wait()
+             self._readers += 1
+@@ -183,7 +183,7 @@
+             return
+         if getattr(self._mine, "depth", 0):
+             raise RuntimeError("a shared holder can't take the tree exclusively")
+-        with self._cond:
++        with timing.span("tree_exclusive_wait"), self._cond:
+             self._waiting += 1
+             while self._writer is not None or self._readers:
+                 self._cond.wait()
+@@ -212,6 +212,7 @@
+         unit: object
+         result: tuple[bool, str] | None = None
+         error: BaseException | None = None
++        started_at: float = 0.0
+         shared: bool = False  # the error is the whole run's, raised in each of its threads
+ 
+     def __init__(self):
+@@ -221,6 +222,7 @@
+ 
+     def build(self, unit, run) -> tuple[bool, str]:
+         """`unit` built in the next run of `run` (units -> one (ok, log) each, in order)."""
++        queued_at = time.perf_counter()
+         ask = self._Ask(unit)
+         with self._cond:
+             self._queue.append(ask)
+@@ -232,6 +234,8 @@
+                     break
+                 self._running = True
+                 batch, self._queue = self._queue[:BATCH_UNITS], self._queue[BATCH_UNITS:]
++            for a in batch:
++                a.started_at = time.perf_counter()
+             try:
+                 results = run([a.unit for a in batch])
+                 if len(results) != len(batch):
+@@ -248,6 +252,7 @@
+                 with self._cond:
+                     self._running = False
+                     self._cond.notify_all()
++        timing.elapsed("build_queue", queued_at, ask.started_at)
+         if ask.error is None:
+             return ask.result
+         if not ask.shared:
+@@ -608,9 +613,10 @@
+         with self._mlock:
+             return self._trees[proj["id"]]
+ 
+-    def _unit_lock(self, proj, unit: str) -> threading.RLock:
++    def _unit_lock(self, proj, unit: str):
+         with self._mlock:
+-            return self._unit_locks[(proj["id"], unit)]
++            underlying = self._unit_locks[(proj["id"], unit)]
++        return timing.lock(underlying, "unit_lock_wait")
+ 
+     @contextmanager
+     def _units_locked(self, proj, names: list[str]):
+@@ -619,6 +625,7 @@
+                 stack.enter_context(self._unit_lock(proj, n))
+             yield
+ 
++    @timing.span("build_queue_and_execution")
+     def _build_unit(self, proj, fp: ForkProject, unit) -> tuple[bool, str]:
+         """Build one unit's object. Builds share the tree's build files (ninja's log), so they take turns: together
+         with the others asked for meanwhile, in one run of the build (_UnitBuilds)."""
+@@ -627,11 +634,12 @@
+         return builds.build(unit, lambda units: self._build_units(proj, fp, units))
+ 
+     def _build_units(self, proj, fp: ForkProject, units: list) -> list[tuple[bool, str]]:
+-        with self._build_locks[proj["id"]]:  # (and nothing changes the build's files meanwhile)
+-            return fp.build_units(units)
++        with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):  # (and nothing changes the build's files meanwhile)
++            with timing.span("build_run", units=len(units)):
++                return fp.build_units(units)
+ 
+     def _build_all(self, proj, fp: ForkProject, failed: list[str] | None = None) -> tuple[bool, str]:
+-        with self._build_locks[proj["id"]]:
++        with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+             return fp.build_all(failed=failed)
+ 
+     @contextmanager
+@@ -875,7 +883,7 @@
+         console = consoles.get(manifest.get("platform"))
+         if cfg.get("origin") != "scratch" or consoles.REBUILD_CHECK not in console.features:
+             raise NetworkError(f"{console.name or 'this'} projects started from scratch don't rebuild here")
+-        with self._build_locks[proj["id"]]:  # not while an agent's compile builds in the same tree
++        with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):  # not while an agent's compile builds in the same tree
+             result = console.check_rebuild(fp, manifest["version"], log=log)
+         manifest["rebuild"] = result | {"t": time.time()}
+         (fp.root / ".decomp.wtf.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+@@ -940,7 +948,7 @@
+             for rel in untracked() - there:
+                 (fp.root / rel).unlink(missing_ok=True)
+ 
+-        with self._tree(proj).exclusive(), self._build_locks[proj["id"]]:
++        with self._tree(proj).exclusive(), timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+             before = (fp.manifest or {}).get("rebuild") or {}
+             there = untracked()
+             try:
+@@ -1002,7 +1010,7 @@
+         if build:
+             log("building what changed since the last build")
+             failed: list[str] = []
+-            with self._tree(proj).exclusive(), self._build_locks[proj["id"]]:
++            with self._tree(proj).exclusive(), timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+                 fp.build_all(log=log, failed=failed)
+                 rep = fp.report()
+             # a unit whose source doesn't build keeps its last object: what it matched then doesn't count now
+@@ -1184,7 +1192,7 @@
+         proj, fp, cfg = self.get(slug)
+         if not fp.linkable():
+             return {"linked": [], "failed": {}, "note": "this project has no link step decompdecomp knows (dtk-template)"}
+-        with self._tree(proj).exclusive(), self._build_locks[proj["id"]]:
++        with self._tree(proj).exclusive(), timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+             fp.build_all()
+             rep = fp.report()
+             todo = self.link_candidates(proj, fp, rep)
+@@ -1235,7 +1243,7 @@
+         return {"linked": linked, "failed": failed}
+ 
+     def _verify(self, proj, fp: ForkProject) -> tuple[bool, str]:
+-        with self._build_locks[proj["id"]]:
++        with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+             return fp.verify()
+ 
+     def _file_done(self, slug: str, proj, fp: ForkProject, unit, scores: dict, agent: Agent | None) -> str:
+@@ -1420,7 +1428,7 @@
+         mods = self._modules(fp, cfg)
+         src = fp.src_dir()
+         conf = fp.root / "configure.py"
+-        with self._tree(proj).exclusive(), self._build_locks[proj["id"]]:
++        with self._tree(proj).exclusive(), timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+             fp.build_all()
+             plan = self.code_without_files(slug, fp.report())
+             if not plan["create"] and not plan["split"]:
+@@ -1679,7 +1687,7 @@
+         new_text, rest, moved = self._divide(text, rows, going)
+         protected = {n for n, pct in (self._baseline(proj, fp, unit, text)[0] or {}).items() if pct is not None and pct >= 100}
+         checks = consoles.REBUILD_CHECK in console.features
+-        with self._tree(proj).exclusive(), self._build_locks[proj["id"]]:
++        with self._tree(proj).exclusive(), timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+             before = (fp.manifest or {}).get("rebuild") or {}
+             saved = {old_path: text}
+             try:
+@@ -1742,7 +1750,7 @@
+         version = (fp.manifest or {}).get("version") or cfg.get("version")
+         word, taken = re.compile(console.rename_pattern(old)), re.compile(rf"\b{re.escape(new)}\b")
+         checks = consoles.REBUILD_CHECK in console.features
+-        with self._tree(proj).exclusive(), self._build_locks[proj["id"]]:
++        with self._tree(proj).exclusive(), timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+             # read under the lock: eight polishing helpers renamed at once, each wrote back files it had read before
+             # the others' renames, and half of an Xbox game's renames were undone in some files and not others
+             files = sorted(p for d in ("src", "include") if (fp.root / d).is_dir() for p in (fp.root / d).rglob("*")
+@@ -3110,7 +3118,7 @@
+             renamed: dict[Path, str] = {}
+             if structor:
+                 try:
+-                    with self._build_locks[proj["id"]]:  # builds read the config
++                    with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):  # builds read the config
+                         renamed = console.rename_symbol(fp, version, fn["name"], structor)
+                 except ForkError as e:
+                     raise NetworkError(f"{structor} can't be {fn['name']}'s name: {e}") from None
+@@ -3122,7 +3130,7 @@
+                 run here, writing nothing."""
+                 if not renamed:
+                     return
+-                with self._build_locks[proj["id"]]:
++                with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+                     for p, t in renamed.items():
+                         p.write_text(t, encoding="utf-8")
+ 
+@@ -3318,7 +3326,7 @@
+                         if tried and time.monotonic() > until:
+                             break
+                         if c != own:
+-                            with self._build_locks[proj["id"]]:  # (a build reads the map)
++                            with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):  # (a build reads the map)
+                                 rel = console.set_file_compiler(fp, unit.source, c)
+                             changed = True
+                         res = self._attempt(agent, slug, function, source, keep=False, quiet=0)
+@@ -3337,7 +3345,7 @@
+                         tried.append(f"{c}: {res['text']}" if len(wanted) == 1 else f"{c}: {res['text'].split(chr(10))[0]}")
+                 finally:
+                     if changed and kept is None:
+-                        with self._build_locks[proj["id"]]:
++                        with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+                             console.set_file_compiler(fp, unit.source, own)
+                         self._build_unit(proj, fp, unit)  # the file's object is its own compiler's again
+         finally:
+@@ -3381,7 +3389,7 @@
+                     self._baseline(proj, fp, unit, (fp.root / unit.source).read_text(errors="replace", encoding="utf-8"))
+                     for flags in console.flag_variants(own):
+                         if flags != own:
+-                            with self._build_locks[proj["id"]]:  # (a build reads the flags)
++                            with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):  # (a build reads the flags)
+                                 rel = console.set_file_flags(fp, unit.source, flags)
+                             changed = True
+                         res = self._attempt(agent, slug, function, source, keep=False, quiet=0)
+@@ -3399,7 +3407,7 @@
+                                         flags, why))
+                 finally:
+                     if changed and kept is None:
+-                        with self._build_locks[proj["id"]]:
++                        with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+                             console.set_file_flags(fp, unit.source, own)
+                         self._build_unit(proj, fp, unit)  # the file's object is its own flags' again
+         finally:
+@@ -4185,7 +4193,7 @@
+                 stayed.append(str(e))
+             if n % 20 == 0 or n == len(sources):
+                 log(f"{n} of {len(sources)} source files tried, {len(stayed)} kept their compiler")
+-        with self._tree(proj).exclusive(), self._build_locks[proj["id"]]:
++        with self._tree(proj).exclusive(), timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+             changed = console.set_own_compiler(fp, compiler, sources)
+         self.net.bump_generation(proj["id"])
+         self._commit_paths(proj, fp, changed, f"Build the game with {compiler}\n\nChosen in decompdecomp's project "
+@@ -4212,7 +4220,7 @@
+                 return before, before
+             after: dict[str, float] = {}
+             try:
+-                with self._build_locks[proj["id"]]:  # (a build reads the map)
++                with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):  # (a build reads the map)
+                     console.set_file_compiler(fp, source, compiler)
+                 for u in units:
+                     if self._build_unit(proj, fp, u)[0]:
+@@ -4221,7 +4229,7 @@
+                         except (ObjdiffError, ForkError):
+                             pass
+             finally:
+-                with self._build_locks[proj["id"]]:
++                with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+                     console.set_file_compiler(fp, source, own)
+                 for u in units:
+                     self._build_unit(proj, fp, u)  # the file's objects are its own compiler's again
+@@ -4244,7 +4252,7 @@
+         text = (fp.root / source).read_text(errors="replace", encoding="utf-8")
+         with self._tree(proj).exclusive(), self._units_locked(proj, [u.name for u in units]):
+             before = {u.name: self._baseline(proj, fp, u, text)[0] or {} for u in units}
+-            with self._build_locks[proj["id"]]:
++            with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+                 rel = console.set_file_compiler(fp, source, compiler)
+             after, broken = {}, []
+             for u in units:
+@@ -4256,7 +4264,7 @@
+                 broken += [n for n, pct in before[u.name].items()
+                            if (pct or 0) >= 100 and (after[u.name].get(n) or 0) < 100]
+             if broken or not all(after.values()):
+-                with self._build_locks[proj["id"]]:
++                with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+                     console.set_file_compiler(fp, source, own)
+                 for u in units:
+                     self._build_unit(proj, fp, u)
+diff --git a/src/decompnet/forks/project.py b/src/decompnet/forks/project.py
+--- a/src/decompnet/forks/project.py
++++ b/src/decompnet/forks/project.py
+@@ -31,6 +31,7 @@
+ 
+ from decompnet.hostenv import NO_WINDOW, console_python, stop_process_tree
+ 
++from .. import timing
+ from ..limits import capped, killed_for_memory
+ from ..network import NetworkError
+ from . import objdiff
+@@ -570,6 +571,7 @@
+         code, out, hints = self._execute(cmd, log, timeout, failed, platform)
+         return code == 0, _said(out) + ("\n\n" + hints if hints else "")
+ 
++    @timing.span("build_execute")
+     def _execute(self, cmd: list[str], log, timeout: float, failed: list[str] | None,
+                  platform: str | None = None) -> tuple[int | None, list[str], str]:
+         """Run a build step: (its exit code, None when it couldn't start or ran out of time; every line it printed,
+@@ -597,6 +599,7 @@
+                                     stderr=subprocess.STDOUT, text=True, errors="replace", encoding="utf-8",
+                                     creationflags=NO_WINDOW, start_new_session=os.name != "nt")
+         except FileNotFoundError:
++            timing.result("build_execute", "missing_executable")
+             return None, [f"{cmd[0]} isn't installed"], ""
+         out, seen, quiet = [], collections.Counter(), [0]
+ 
+@@ -618,12 +621,14 @@
+         try:
+             code = proc.wait(timeout=timeout)
+         except subprocess.TimeoutExpired:
++            timing.result("build_execute", "timeout")
+             _stop_tree(proc)  # ninja and the compiler it started: killing ninja alone left the compiler running
+             reader.join(OUTPUT_SECONDS)
+             said = [ln for ln in list(out) if not _NOISE.match(ln)][-40:]
+             return None, [*said, f"stopped: the build didn't finish in {timeout:.0f} seconds, so it was stopped with "
+                                  "everything it started. A compiler that never finishes on this code is the usual "
+                                  "cause: change the code that was just added."], ""
++        timing.result("build_execute", "ok" if code == 0 else "build_error")
+         reader.join(OUTPUT_SECONDS)  # (the step is over: its output ends with it, or soon after)
+         lines = list(out)  # (what was read: a reader still going adds to its own list, not this one)
+         if quiet[0]:
+@@ -977,6 +982,7 @@
+     def report(self) -> dict:
+         return objdiff.report(self.root, self.root / STATE / "report.json")
+ 
++    @timing.span("objdiff")
+     def diff(self, unit: Unit, symbol: str) -> objdiff.FunctionDiff:
+         return objdiff.diff(unit.target, unit.base, symbol, cwd=self.root, options=self.diff_options(unit),
+                             project=self.root if unit.mappings else None, unit=unit.name)
+diff --git a/tests/test_timing.py b/tests/test_timing.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_timing.py
+@@ -0,0 +1,128 @@
++"""Instrumentation preserves tool results, exceptions and lock ownership under contention."""
++
++import json
++import sys
++import threading
++from concurrent.futures import ThreadPoolExecutor
++from types import SimpleNamespace
++
++import anyio
++import pytest
++
++from decompnet import timing
++from decompnet.app import tools
++from decompnet.app.forkengine import _TreeLock, _UnitBuilds
++from decompnet.forks.project import ForkProject
++
++
++@pytest.fixture
++def journal(tmp_path):
++    path = tmp_path / "timings.jsonl"
++    timing.configure(path)
++    yield lambda: [json.loads(line) for line in path.read_text().splitlines()]
++    timing._enabled = False
++    for handler in timing._logger.handlers:
++        handler.close()
++
++
++def test_direct_tools_keep_results_and_errors_out_of_the_journal(journal, monkeypatch):
++    net = SimpleNamespace(progress=SimpleNamespace(sync=lambda *a, **kw: None))
++    monkeypatch.setitem(tools.HANDLERS, "timing_test", lambda *a, **kw: "private C source")
++    assert tools.call(net, SimpleNamespace(id=7), "demo", "timing_test", {}) == "private C source"
++    records = journal()
++    assert len({r["call_id"] for r in records}) == 1
++    assert {r["stage"] for r in records} >= {"tool", "handler", "sync_before", "sync_after"}
++    assert "private C source" not in json.dumps(records)
++
++    def fail(*a, **kw):
++        raise tools.NetworkError("private error content")
++
++    monkeypatch.setitem(tools.HANDLERS, "timing_test", fail)
++    assert tools.call(net, SimpleNamespace(id=7), "demo", "timing_test", {}) == "error: private error content"
++    records = journal()
++    assert records[-1]["outcome"] == "error"
++    assert records[-1]["error_type"] == "NetworkError"
++    assert "private error content" not in json.dumps(records)
++
++
++def test_mcp_worker_context_has_one_root_and_does_not_leak(journal):
++    async def run():
++        with timing.tool("get_function", 3, "demo"):
++            def worker():
++                with timing.tool("get_function", 3, "demo"), timing.span("handler"):
++                    return 42
++
++            assert await anyio.to_thread.run_sync(worker) == 42
++        assert timing._current.get() is None
++
++    anyio.run(run)
++    records = journal()
++    assert len({r["call_id"] for r in records}) == 1
++    assert len([r for r in records if r["stage"] == "tool" and r["event"] == "start"]) == 1
++    assert len({r["thread"] for r in records}) == 2
++
++
++def test_lock_wait_is_measured_and_lock_released_after_failure(journal):
++    underlying = threading.Lock()
++    underlying.acquire()
++    attempted = threading.Event()
++
++    def worker():
++        with timing.tool("compile_and_diff", 1, "demo"):
++            attempted.set()
++            with timing.lock(underlying, "unit_lock_wait"):
++                raise ValueError("private")
++
++    with ThreadPoolExecutor(max_workers=1) as pool:
++        future = pool.submit(worker)
++        assert attempted.wait(2)
++        underlying.release()
++        with pytest.raises(ValueError):
++            future.result(timeout=2)
++    assert underlying.acquire(blocking=False)
++    underlying.release()
++    assert any(r["stage"] == "unit_lock_wait" and r["event"] == "end" for r in journal())
++
++
++def test_tree_lock_reentrancy_survives_instrumentation(journal):
++    tree = _TreeLock()
++    with timing.tool("edit_file", 1, "demo"):
++        with tree.exclusive(), tree.exclusive(), tree.shared():
++            pass
++        with tree.shared(), tree.shared():
++            pass
++    assert tree._readers == 0
++    assert tree._writer is None
++
++
++def test_build_queue_records_wait_even_when_build_fails(journal):
++    builds = _UnitBuilds()
++
++    def run(units):
++        raise OSError("private build output")
++
++    with timing.tool("compile_and_diff", 1, "demo"):
++        with pytest.raises(OSError):
++            builds.build("demo", run)
++    assert any(r["stage"] == "build_queue" and r["elapsed_ms"] >= 0 for r in journal())
++
++
++def test_logging_failure_does_not_change_tool_result(journal, monkeypatch):
++    monkeypatch.setattr(timing._logger, "info", lambda *a, **kw: (_ for _ in ()).throw(OSError("disk full")))
++    with timing.tool("get_function", 1, "demo"), timing.span("handler"):
++        result = "unchanged"
++    assert result == "unchanged"
++
++
++def test_build_timeouts_and_output_are_kept_separate_from_timings(journal, tmp_path):
++    project = ForkProject(tmp_path)
++    with timing.tool("compile_and_diff", 1, "demo"):
++        code, output, _ = project._execute([sys.executable, "-c", "print('private compiler output')"],
++                                           lambda *_: None, 5, None)
++        assert code == 0 and "private compiler output" in output
++        code, _, _ = project._execute([sys.executable, "-c", "import time; time.sleep(30)"],
++                                      lambda *_: None, .1, None)
++        assert code is None
++    records = journal()
++    assert any(r.get("outcome") == "timeout" for r in records)
++    assert "private compiler output" not in json.dumps(records)

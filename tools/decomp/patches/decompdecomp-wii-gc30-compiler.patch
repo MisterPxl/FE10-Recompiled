@@ -1,0 +1,15 @@
+diff --git a/src/decompnet/consoles/gc_wii/__init__.py b/src/decompnet/consoles/gc_wii/__init__.py
+index 1173e36..a0b1aa4 100644
+--- a/src/decompnet/consoles/gc_wii/__init__.py
++++ b/src/decompnet/consoles/gc_wii/__init__.py
+@@ -186,7 +186,9 @@ class Wii(GameCube):
+     id = "wii"
+     name = "Wii"
+     short = "Wii"
+-    compilers = tuple(Compiler(v, f"CodeWarrior {v}") for v in WII_VERSIONS)
++    # The last GameCube CodeWarrior too: early Wii games still built files with it (FE10: its scheduling matches
++    # hundreds of functions Wii/1.0 doesn't). A file's compiler only; the game's linker stays a Wii one.
++    compilers = tuple(Compiler(v, f"CodeWarrior {v}") for v in [*WII_VERSIONS, "GC/3.0a5.2", "GC/2.7"])  # GC/2.7: MetroTRK
+     ram = (0x80000000, 0x94000000)  # MEM1, then MEM2
+     demo = ""  # none yet: the GameCube demo's tests cover the same code
+     usual = "Wii/1.0"

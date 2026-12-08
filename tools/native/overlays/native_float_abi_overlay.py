@@ -1,0 +1,260 @@
+"""Puts the float arguments of the game's calls to bridge functions back at the bridge's positions.
+
+The console passes floats in FPRs and the other arguments in GPRs, each class in its own order, so a
+declaration such as `void fn_803128AC(f32, f32, f32, void*)` (m2c) calls the SDK's `C_MTXTrans(Mtx, f32, f32, f32)`
+correctly there. On x64 the positions count: the bridge would read the matrix from the wrong register. For every
+declaration, in active code, of a bridge function with float parameters (native_float_abi_inventory.py) whose
+parameter classes are a permutation of the bridge's, the declaration and the calls of the file are reordered
+under TARGET_PC: the n-th float of the declaration goes to the n-th float position of the bridge's signature,
+likewise for the other arguments. The console text stays in the #else branch.
+
+A file is left unchanged, and reported, when a call has another argument count, sits in a macro, or the file
+declares the function twice with different orders.
+"""
+
+import argparse
+from dataclasses import dataclass, field
+from functools import lru_cache
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+import _paths  # noqa: E402,F401
+from _paths import remap_moved_tool_paths  # noqa: E402
+from native_float_abi_inventory import CALL, DECLARATION, NOT_TYPES, Signature, active_lines, bridge_truth, classes_of
+
+SKIPPED_FOLDERS: frozenset[str] = frozenset({'tu', 'wip', 'equiv'})
+NOT_A_TYPE = re.compile(r'->|^\s*[-+]?[\d.]|\(')
+
+
+@dataclass
+class Report:
+    rewritten: dict[str, list[str]] = field(default_factory=dict)
+    skipped: dict[str, str] = field(default_factory=dict)
+
+
+def permutation(declared: str, expected: str) -> list[int]:
+    """perm[k] = index of the declared parameter that goes to position k of the bridge's signature."""
+    positions: dict[str, list[int]] = {kind: [i for i, c in enumerate(declared) if c == kind] for kind in 'FI'}
+    used: dict[str, int] = {'F': 0, 'I': 0}
+    result: list[int] = []
+    for kind in expected:
+        result.append(positions[kind][used[kind]])
+        used[kind] += 1
+    return result
+
+
+def split_top_level(text: str) -> list[str]:
+    parts: list[str] = []
+    depth: int = 0
+    current: list[str] = []
+    for char in text:
+        if char in '([{':
+            depth += 1
+        elif char in ')]}':
+            depth -= 1
+        if char == ',' and depth == 0:
+            parts.append(''.join(current))
+            current = []
+            continue
+        current.append(char)
+    parts.append(''.join(current))
+    return parts
+
+
+def call_end(text: str, open_paren: int) -> int | None:
+    depth: int = 0
+    for index in range(open_paren, len(text)):
+        if text[index] in '([{':
+            depth += 1
+        elif text[index] in ')]}':
+            depth -= 1
+            if depth == 0:
+                return index
+    return None
+
+
+def line_of(text: str, offset: int) -> int:
+    return text.count('\n', 0, offset)
+
+
+def float_abi_source(text: str, truth: dict[str, Signature]) -> tuple[str, list[str], str | None]:
+    """(new text, rewritten functions, reason when the file is left unchanged)."""
+    if not any(name in text for name in truth):
+        return text, [], None
+    active: list[bool] = active_lines(text)
+    orders: dict[str, list[int]] = {}
+    replacements: list[tuple[int, int, str]] = []
+    declarations: set[int] = set()
+    for match in DECLARATION.finditer(text):
+        name: str = match['name']
+        if name not in truth or not active[line_of(text, match.start('name'))]:
+            continue
+        if match['head'].split()[-1].strip('*&') in NOT_TYPES:
+            continue
+        params: list[str] = split_top_level(match['params'])
+        if any(NOT_A_TYPE.search(param) for param in params):
+            continue
+        declarations.add(match.start('name'))
+        classes = classes_of(match['params'])
+        expected: str = truth[name].classes
+        if classes is None or classes == expected or sorted(classes) != sorted(expected):
+            if name in orders and classes == expected:
+                return text, [], f'{name}: declared in two orders'
+            continue
+        order: list[int] = permutation(classes, expected)
+        if orders.get(name, order) != order:
+            return text, [], f'{name}: declared in two orders'
+        orders[name] = order
+        open_paren: int = match.start('params') - 1
+        close: int = call_end(text, open_paren)
+        replacements.append((open_paren + 1, close, ', '.join(params[i].strip() for i in order)))
+    if not orders:
+        return text, [], None
+    for match in CALL.finditer(text):
+        name = match['name']
+        if name not in orders or match.start('name') in declarations:
+            continue
+        line: int = line_of(text, match.start())
+        if not active[line]:
+            continue
+        open_paren = match.end() - 1
+        close = call_end(text, open_paren)
+        if close is None:
+            return text, [], f'{name}: unbalanced call at line {line + 1}'
+        arguments: list[str] = split_top_level(text[open_paren + 1:close])
+        if len(arguments) != len(orders[name]):
+            return text, [], f'{name}: call with {len(arguments)} arguments at line {line + 1}'
+        stripped: list[str] = [argument.strip() for argument in arguments]
+        replacements.append((open_paren + 1, close, ', '.join(stripped[i] for i in orders[name])))
+    lines: list[str] = text.split('\n')
+    spans: list[tuple[int, int]] = []
+    for start, end, _ in replacements:
+        first, last = line_of(text, start), line_of(text, end)
+        if any(lines[index].rstrip().endswith('\\') for index in range(max(first - 1, 0), last + 1)):
+            return text, [], f'call or declaration in a macro at line {first + 1}'
+        spans.append((first, last))
+    merged: list[list[int]] = []
+    for first, last in sorted(spans):
+        if merged and first <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], last)
+        else:
+            merged.append([first, last])
+    native: str = text
+    for start, end, new in sorted(replacements, reverse=True):
+        native = native[:start] + new + native[end:]
+    native_lines: list[str] = native.split('\n')
+    if len(native_lines) != len(lines):
+        return text, [], 'a rewrite changed the line count'
+    output: list[str] = []
+    cursor: int = 0
+    for first, last in merged:
+        output.extend(lines[cursor:first])
+        output.append('#if TARGET_PC')
+        output.extend(native_lines[first:last + 1])
+        output.append('#else')
+        output.extend(lines[first:last + 1])
+        output.append('#endif')
+        cursor = last + 1
+    output.extend(lines[cursor:])
+    return '\n'.join(output), sorted(orders), None
+
+
+def float_abi_edits(tree: Path, edits: dict[Path, str], report: Report | None = None) -> Report:
+    truth: dict[str, Signature] = bridge_truth()
+    report = report or Report()
+    game: Path = tree / 'src/game'
+    for path in sorted([*game.rglob('*.c'), *game.rglob('*.cpp'), *game.rglob('*.h')]):
+        if SKIPPED_FOLDERS & set(path.relative_to(game).parts[:-1]):
+            continue
+        relative: Path = path.relative_to(tree)
+        source: str = edits.get(relative) or path.read_text(encoding='utf-8')
+        updated, functions, reason = float_abi_source(source, truth)
+        if reason:
+            report.skipped[relative.as_posix()] = reason
+        elif functions:
+            edits[relative] = updated
+            report.rewritten[relative.as_posix()] = functions
+    return report
+
+
+@lru_cache(maxsize=1)
+def cached_truth() -> dict[str, Signature]:
+    return bridge_truth()
+
+
+def float_abi_fallback_source(source: str) -> str:
+    updated, _, reason = float_abi_source(source, cached_truth())
+    return source if reason else updated
+
+
+def main() -> int:
+    """Derive a fallback lot whose sources get the same rewrite, recompiling only the changed objects."""
+    from native_gx_fallbacks import copy_lot
+    from native_resource_fallbacks import defined_symbols, native_command
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--source-lot', type=Path, required=True)
+    parser.add_argument('--lot', type=Path, required=True, help='new lot directory (must not exist)')
+    parser.add_argument('--native-port-overlay', type=Path, required=True,
+                        help='native-overlay.json of the native source compile')
+    args = parser.parse_args()
+    root: Path = Path(__file__).resolve().parents[3]
+    old: Path = args.source_lot.resolve()
+    new: Path = args.lot.resolve()
+    overlay: Path = args.native_port_overlay.resolve(strict=True)
+    if new.exists():
+        parser.error(f'{new} already exists, use a fresh lot name')
+    if not new.is_relative_to(root / '.local/native-fallbacks'):
+        parser.error('--lot must be under .local/native-fallbacks')
+    copy_lot(old, new)
+    manifest: list[dict] = json.loads((new / 'manifest.json').read_text(encoding='utf-8'))
+    commands: list[dict] = json.loads((new / 'compile_commands.json').read_text(encoding='utf-8'))
+    truth: dict[str, Signature] = cached_truth()
+    report: list[dict] = []
+    for entry in manifest:
+        if entry.get('status') != 'ok':
+            continue
+        name: str = entry['name']
+        source = Path(entry['source'])
+        text: str = source.read_text(encoding='utf-8')
+        updated, functions, reason = float_abi_source(text, truth)
+        if reason:
+            report.append({'name': name, 'skipped': reason})
+            continue
+        if not functions:
+            continue
+        patched: Path = source if source.is_relative_to(new / 'src/native') else (
+            new / 'src/native' / source.relative_to(new / 'src'))
+        patched.parent.mkdir(parents=True, exist_ok=True)
+        patched.write_text(updated, encoding='utf-8', newline='\n')
+        command: list[str] = (remap_moved_tool_paths(entry['command']) if '-ivfsoverlay' in entry['command']
+                              else native_command(entry['command'], patched, overlay))
+        command = [str(patched) if part == str(source) else part for part in command]
+        result = subprocess.run(command, capture_output=True, text=True, encoding='utf-8', errors='replace')
+        Path(entry['log']).write_text(result.stdout + result.stderr, encoding='utf-8')
+        exports: dict[str, str] = defined_symbols(Path(entry['object'])) if result.returncode == 0 else {}
+        ok: bool = exports.get(name) in ('T', 'W')
+        for unit in commands:
+            if unit['file'] == str(source):
+                unit.update(file=str(patched), arguments=command)
+        entry.update(source=str(patched), command=command, status='ok' if ok else 'compile_error')
+        report.append({'name': name, 'functions': functions, 'compile': result.returncode,
+                       'exported': exports.get(name)})
+        if result.returncode:
+            print(result.stdout + result.stderr)
+    (new / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    (new / 'compile_commands.json').write_text(json.dumps(commands, indent=2) + '\n', encoding='utf-8')
+    (new / 'float-abi.json').write_text(json.dumps({'source_lot': old.name, 'lot': new.name,
+                                                    'native_port_overlay': str(overlay), 'rewritten': report},
+                                                   indent=2) + '\n', encoding='utf-8')
+    for row in report:
+        print(row)
+    return 0 if all(row.get('compile', 0) == 0 and row.get('exported', 'T') in ('T', 'W') for row in report) else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

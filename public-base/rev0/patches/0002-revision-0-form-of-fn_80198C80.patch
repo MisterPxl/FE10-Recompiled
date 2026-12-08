@@ -1,0 +1,39 @@
+Revision 0 of RFEE01: the frame of fn_80198C80 picks its tile from x34 alone.
+Revision 1 starts from tile 4 and adds a second switch for x2 == 1 (26 instructions more).
+With this form the function is identical to our main.dol (0x1B04 bytes).
+
+diff --git a/src/game/rF_8017F400/fn_80198C80.cpp b/src/game/rF_8017F400/fn_80198C80.cpp
+index 30f5fdb..9fe82b0 100644
+--- a/src/game/rF_8017F400/fn_80198C80.cpp
++++ b/src/game/rF_8017F400/fn_80198C80.cpp
+@@ -223,23 +223,14 @@ static inline void Fade(SEnt* e, int a) {
+ }
+ static inline void Frame(SEnt* e) {
+     int tile;
+-    tile = 4;
++    /* Revision 0. Revision 1 starts from tile = 4, gives the first switch a default, and adds a
++     * second switch for x2 == 1 (case 3: 4, case 0: 5, case 1: 6, otherwise 4): here the tile of a
++     * frame with x34 outside 0..2 is left unset. */
+     if (e->flags & 4) {
+-        if (e->x2 == 0) {
+-            switch (e->x34) {
+-            case 0: tile = 4; break;
+-            case 1: tile = 5; break;
+-            case 2: tile = 6; break;
+-            default: tile = 4; break;
+-            }
+-        } else if (e->x2 == 1) {
+-            switch (e->x34) {
+-            case 3: tile = 4; break;
+-            case 0: tile = 5; break;
+-            case 1: tile = 6; break;
+-            case 2:
+-            default: tile = 4; break;
+-            }
++        switch (e->x34) {
++        case 0: tile = 4; break;
++        case 1: tile = 5; break;
++        case 2: tile = 6; break;
+         }
+     } else {
+         tile = 7;

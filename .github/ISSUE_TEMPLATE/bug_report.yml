@@ -1,0 +1,56 @@
+name: Port / Build Bug Report
+description: Report a crash, rendering/audio/save bug, or build/probe failure.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not attach copyrighted game files** (disc images, `main.dol`, extracted assets, copyrighted screenshots, or raw game dumps).
+        Check [docs/STATUS.md](../../docs/STATUS.md) first to see if this is already a known limitation.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Build / Tooling
+        - Boot / Link / Bench
+        - Graphics / THP Video
+        - Audio
+        - Saves / NAND
+        - Input
+        - Game Logic / Overlays
+        - Decompilation / Public Base
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, architecture and toolchain
+      placeholder: e.g. Windows 11 x64, LLVM-MinGW 20261117, Python 3.12
+    validations:
+      required: true
+  - type: dropdown
+    id: revision
+    attributes:
+      label: Game revision (RFEE01)
+      options:
+        - Revision 1
+        - Revision 0
+        - Mixed (rev1 code + rev0 disc)
+        - Not applicable (no game files involved)
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: Exact command(s) and environment variables used.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed vs expected behaviour
+      placeholder: Include exit code, crash/stack summary, or relevant lines from run.log.
+    validations:
+      required: true

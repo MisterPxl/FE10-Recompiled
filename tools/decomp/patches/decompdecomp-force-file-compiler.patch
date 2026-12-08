@@ -1,0 +1,54 @@
+diff -ru a/src/decompnet/app/forkengine.py b/src/decompnet/app/forkengine.py
+--- a/src/decompnet/app/forkengine.py	2026-11-30 01:44:59.699558800 +0100
++++ b/src/decompnet/app/forkengine.py	2026-11-30 01:44:59.700560300 +0100
+@@ -4150,7 +4150,7 @@
+                            "check": "confirmed", "said": f"{p['file']}: its matched functions match with it"}
+                           for p in parts]}
+ 
+-    def set_compiler_ranges(self, slug: str, ranges: list[list[int]], compiler: str | None) -> str:
++    def set_compiler_ranges(self, slug: str, ranges: list[list[int]], compiler: str | None, force: bool = False) -> str:
+         """The Settings panel's "only for these address ranges", where each source file has a compiler: the files
+         whose code is in them get `compiler` (None: the project's own again), each only when its matches hold."""
+         _, fp, cfg = self.get(slug)
+@@ -4165,7 +4165,7 @@
+         done, stayed = [], []
+         for f in files:
+             try:
+-                self.set_file_compiler_by_hand(slug, f, compiler or own)
++                self.set_file_compiler_by_hand(slug, f, compiler or own, force=force)
+                 done.append(f)
+             except NetworkError as e:
+                 stayed.append(str(e))
+@@ -4235,7 +4235,7 @@
+                     self._build_unit(proj, fp, u)  # the file's objects are its own compiler's again
+         return before, after
+ 
+-    def set_file_compiler_by_hand(self, slug: str, source: str, compiler: str) -> None:
++    def set_file_compiler_by_hand(self, slug: str, source: str, compiler: str, force: bool = False) -> None:
+         """The user's choice of a source file's compiler (the project's Settings), kept only when every function of
+         the file that matched still matches with it: the rule try_compiler's switches follow. What matches with it
+         now is a match like any other."""
+@@ -4263,7 +4263,9 @@
+                     after[u.name] = {}
+                 broken += [n for n, pct in before[u.name].items()
+                            if (pct or 0) >= 100 and (after[u.name].get(n) or 0) < 100]
+-            if broken or not all(after.values()):
++            # force (the API's "force": the user weighed the file's gains against these): the functions that no
++            # longer match are reopened by _apply_scores below, for agents to rewrite with the new compiler
++            if (broken and not force) or not all(after.values()):
+                 with timing.lock(self._build_locks[proj["id"]], "build_lock_wait"):
+                     console.set_file_compiler(fp, source, own)
+                 for u in units:
+diff -ru a/src/decompnet/app/routes/projects.py b/src/decompnet/app/routes/projects.py
+--- a/src/decompnet/app/routes/projects.py	2026-11-30 01:44:59.701560000 +0100
++++ b/src/decompnet/app/routes/projects.py	2026-11-30 01:44:59.701560000 +0100
+@@ -67,7 +67,8 @@
+             tc = str(data.get("toolchain", ""))
+             if not str(data.get("ranges") or "").strip():  # the whole game: every file, one at a time
+                 return {"job": jobs.start("compiler", lambda log: net.forks.set_compiler_everywhere(slug, tc, log))}
+-            said = net.forks.set_compiler_ranges(slug, parse_ranges(str(data["ranges"])), None if data.get("remove") else tc)
++            said = net.forks.set_compiler_ranges(slug, parse_ranges(str(data["ranges"])), None if data.get("remove") else tc,
++                                                 force=bool(data.get("force")))
+             return net.overview(slug) | {"said": said}
+         if "auto" in data:  # this project's suggestions apply by themselves once proven, or wait for the user
+             net.set_auto_adjust(slug, bool(data["auto"]))

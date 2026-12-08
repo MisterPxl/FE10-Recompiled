@@ -1,0 +1,32 @@
+name: Porting or Decompilation Task
+description: Track a self-contained porting task, subsystem milestone, or decompilation target.
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: track
+    attributes:
+      label: Track
+      options:
+        - Native port
+        - Decompilation
+        - Build / Reproducibility
+        - Documentation / Validation
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should work or be verified when this task is done?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Relevant files and references
+      description: Links to docs/STATUS.md, docs/porting-notes.md, tools/, or native-port/.
+  - type: textarea
+    id: verification
+    attributes:
+      label: How to verify
+      description: Which probe, bench run, or Dolphin/Wii comparison proves completion?

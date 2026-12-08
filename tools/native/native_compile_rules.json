@@ -1,0 +1,111 @@
+[
+ {
+  "theme": "unpublished-port-names",
+  "description": "Names from the port of the public project's author whose definition is not published (ptr32, p32arg, p32ret, FE10_PTRINT, FE10_P32, FE10_PROTO): our definitions in tools/native/native_port_prelude.h are guesses",
+  "messages": [
+   "'(const )?(ptr32|p32arg|p32ret|FE10_PTRINT|FE10_P32|FE10_PROTO)\b"
+  ],
+  "sources": [
+   "\b(ptr32|p32arg|p32ret|FE10_PTRINT|FE10_P32)\b"
+  ]
+ },
+ {
+  "theme": "powerpc-specific",
+  "description": "Name or syntax specific to PowerPC or CodeWarrior: intrinsic, access to a processor register, paired-single type, CodeWarrior va_list, `asm` function, variable placed at an address",
+  "messages": [
+   "'(__rlwimi|__cntlzw|__i?sync|__dcb\\w+|__icbi|__fabsf?|__fsel|__abs|__alloca|__mffs|__mtfsf|__m[ft]msr|__mtspr|__MTSPR|__mthid\\d|__psq_\\w+|__sc|__[sg]et_(?!time)\\w+|__[gs]etMSR|__builtin_\\w+|__va_end|_var_arg_typeof|__vec2x32float__)'"
+  ],
+  "sources": [
+   "\\basm\\b",
+   "\\]\\s*:\\s*0x[0-9A-Fa-f]+\\s*;",
+   "\\bva_arg\\s*\\("
+  ]
+ },
+ {
+  "theme": "pointer-32-bit",
+  "description": "Conversion between a pointer and a 32-bit integer",
+  "flags": [
+   "-Wint-to-pointer-cast",
+   "-Wint-to-void-pointer-cast",
+   "-Wpointer-to-int-cast",
+   "-Wvoid-pointer-to-int-cast",
+   "-Wint-conversion"
+  ],
+  "messages": [
+   "cast from pointer to smaller type .* loses information"
+  ]
+ },
+ {
+  "theme": "cxx-in-c-unit",
+  "description": "Diagnostic inside a `#pragma cplusplus on` zone of a unit compiled as C",
+  "languages": [
+   "c"
+  ],
+  "regions": [
+   "cplusplus"
+  ]
+ },
+ {
+  "theme": "missing-declaration",
+  "description": "Function or variable used without a prior declaration",
+  "flags": [
+   "-Wimplicit-function-declaration",
+   "-Wimplicit-int"
+  ],
+  "messages": [
+   "use of undeclared identifier"
+  ]
+ },
+ {
+  "theme": "missing-prototype",
+  "description": "Function declared or called without a parameter list (`f()`)",
+  "flags": [
+   "-Wdeprecated-non-prototype",
+   "-Wstrict-prototypes"
+  ]
+ },
+ {
+  "theme": "c-library",
+  "description": "C library function redeclared with types other than the compiler's",
+  "flags": [
+   "-Wincompatible-library-redeclaration"
+  ]
+ },
+ {
+  "theme": "inconsistent-types",
+  "description": "Declarations or calls whose types or number of arguments do not match",
+  "flags": [
+   "-Wincompatible-pointer-types",
+   "-Wincompatible-pointer-types-discards-qualifiers",
+   "-Wreturn-mismatch",
+   "-Wincompatible-function-pointer-types"
+  ],
+  "messages": [
+   "too (few|many) arguments (to function call|in call to)",
+   "no matching function for call to",
+   "conflicting types for",
+   "static declaration of .* follows non-static",
+   "call to .* is ambiguous"
+  ]
+ },
+ {
+  "theme": "cxx-rules",
+  "description": "C code rejected by the C++ rules: implicit conversion from or to `void *`, C++ keyword used as a name, linkage, `register`",
+  "languages": [
+   "c++"
+  ],
+  "flags": [
+   "-Wregister",
+   "-Wc++11-narrowing"
+  ],
+  "messages": [
+   "assigning to .* from incompatible type",
+   "assigning to .* converts between void pointer and function pointer",
+   "cannot initialize a (variable|parameter|return object|member subobject) of type",
+   "C-style cast from .* is not allowed",
+   "address of overloaded function",
+   "is a keyword",
+   "has a different language linkage"
+  ]
+ }
+]

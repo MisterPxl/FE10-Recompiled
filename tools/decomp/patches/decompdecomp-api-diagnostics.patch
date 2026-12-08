@@ -1,0 +1,405 @@
+diff --git a/src/decompnet/app/routes/projects.py b/src/decompnet/app/routes/projects.py
+index db509ce..0ee2541 100644
+--- a/src/decompnet/app/routes/projects.py
++++ b/src/decompnet/app/routes/projects.py
+@@ -15,7 +15,7 @@ from starlette.responses import JSONResponse, Response
+ from ... import consoles, hostenv, toolchains
+ from ...forks.project import SCOPES
+ from ...network import NetworkError
+-from .. import saves
++from .. import diagnostics, saves
+ from ..engine import parse_ranges
+ from . import App
+ 
+@@ -36,7 +36,9 @@ def register(app: App) -> None:
+                     if request.method == "POST" and net.store.one("SELECT 1 FROM projects WHERE slug=?", slug):
+                         net.progress.sync(slug, force=True)
+                     return result
+-                return JSONResponse(await call(perform))
++                result = await call(perform)
++                with diagnostics.phase("json_response"):
++                    return JSONResponse(result)
+             except (NetworkError, ValueError, toolchains.ToolchainError, OSError) as e:
+                 return fail(e)
+         return handler
+@@ -50,12 +52,14 @@ def register(app: App) -> None:
+ 
+     def p_live(slug, request, data):
+         q = request.query_params
+-        out = net.live(slug, int(q.get("e", 0) or 0), int(q.get("a", 0) or 0))
++        with diagnostics.phase("live_state"):
++            out = net.live(slug, int(q.get("e", 0) or 0), int(q.get("a", 0) or 0))
+         try:
+             since = json.loads(q.get("s") or "{}")
+         except ValueError:
+             since = {}
+-        out["sessions"] = [s for s in manager.snapshot(since) if s["slug"] == slug]
++        with diagnostics.phase("session_snapshot"):
++            out["sessions"] = [s for s in manager.snapshot(since) if s["slug"] == slug]
+         return out
+ 
+     def p_compiler(slug, request, data):
+diff --git a/src/decompnet/app/server.py b/src/decompnet/app/server.py
+index a24830f..05b2d24 100644
+--- a/src/decompnet/app/server.py
++++ b/src/decompnet/app/server.py
+@@ -24,7 +24,7 @@ from starlette.responses import JSONResponse, Response
+ from .. import agents as kinds
+ from .. import hostenv, wine
+ from ..network import NetworkError
+-from . import agents, collab, routes, saves, tools, updates, window
++from . import agents, collab, diagnostics, routes, saves, tools, updates, window
+ from .engine import RomNetwork
+ from .routes import forks, life, pages, projects, rooms, setup, state
+ from .support import Jobs, Settings, session_options
+@@ -157,7 +157,11 @@ def build(net: RomNetwork, home: Path, port: int, secret: str):
+             return {}
+ 
+     async def call(fn, *args):
+-        return await anyio.to_thread.run_sync(fn, *args)
++        def work():
++            with diagnostics.phase("worker"):
++                return fn(*args)
++        with diagnostics.phase("worker_queue"):
++            return await anyio.to_thread.run_sync(work)
+ 
+     def fail(e: Exception, code: int = 400) -> JSONResponse:
+         return JSONResponse({"error": str(e)}, status_code=code)
+--- a/src/decompnet/app/cli.py
++++ b/src/decompnet/app/cli.py
+@@ -196,6 +196,9 @@
+     net = RomNetwork(internal / "decomp.db", home)
+     mcp, manager, security, quit_app = build(net, internal, port, secret)
+     app = mcp.streamable_http_app(transport_security=security, max_request_body_size=REQUEST_BODY_LIMIT, host="127.0.0.1")
++    from .diagnostics import Diagnostics
++
++    app = Diagnostics(app, internal / "logs" / "api-diagnostics.jsonl")
+     # with a tray icon, helpers kept working without the window have a way back to it
+     window.IN_TRAY = tray.start(window.open_app, quit_app)
+     print(f"{edition.NAME} {__import__('decompnet').__version__}\nyour projects: {hostenv.shown_path(home)}"
+--- /dev/null
++++ b/src/decompnet/app/diagnostics.py
+@@ -0,0 +1,165 @@
++"""Bounded request traces and an independent watchdog for an unresponsive local API.
++
++The watchdog uses no engine, database or worker-pool locks. Stack locations contain no source lines or locals;
++request headers, query strings, bodies and exception messages never enter this journal.
++"""
++
++import asyncio
++import json
++import logging
++import os
++import sys
++import threading
++import time
++import uuid
++from contextlib import contextmanager
++from contextvars import ContextVar
++
++from ..timing import _Handler
++
++HEARTBEAT_SECONDS = 1
++LOOP_STALL_SECONDS = 5
++SLOW_REQUEST_SECONDS = 10
++CHECK_SECONDS = 2
++REPORT_SECONDS = 10
++MAX_REQUESTS = 100
++MAX_THREADS = 128
++MAX_FRAMES = 64
++_request = ContextVar("api_diagnostic_request", default=None)
++
++
++@contextmanager
++def phase(name):
++    """Carry route progress into worker threads without changing the route's result."""
++    current = _request.get()
++    if current is None:
++        yield
++        return
++    monitor, request_id = current
++    previous = monitor.set_phase(request_id, name)
++    try:
++        yield
++    finally:
++        monitor.set_phase(request_id, previous)
++
++
++class Diagnostics:
++    """ASGI wrapper: observe API calls and report stalls even when the event loop cannot run."""
++
++    def __init__(self, app, path):
++        self.app = app
++        self.active = {}
++        self.lock = threading.Lock()
++        self.heartbeat = time.monotonic()
++        self.last_report = float("-inf")
++        self.stop_event = threading.Event()
++        self.thread = None
++        self.timer = None
++        self.logger = logging.Logger("decompdecomp.api-diagnostics")
++        try:
++            path.parent.mkdir(parents=True, exist_ok=True)
++            handler = _Handler(path, maxBytes=4 * 1024 * 1024, backupCount=2, encoding="utf-8")
++            handler.setFormatter(logging.Formatter("%(message)s"))
++            self.logger.addHandler(handler)
++        except OSError:
++            self.logger.addHandler(logging.NullHandler())
++
++    def emit(self, event, **fields):
++        try:
++            self.logger.info(json.dumps(dict(time=time.time(), pid=os.getpid(), event=event, **fields)))
++        except Exception:  # diagnostics must never stop a request or the watchdog
++            pass
++
++    def set_phase(self, request_id, name):
++        with self.lock:
++            row = self.active.get(request_id)
++            if row is None:
++                return None
++            previous = row["phase"]
++            row.update(phase=name, thread=threading.get_ident())
++        return previous
++
++    def check(self, now=None):
++        """Called by a separate thread, including while the async loop is blocked."""
++        now = time.monotonic() if now is None else now
++        lag = now - self.heartbeat
++        with self.lock:
++            active = [dict(row, age_s=now - row["started"]) for row in self.active.values()]
++        slow = any(row["age_s"] >= SLOW_REQUEST_SECONDS for row in active)
++        if (lag < LOOP_STALL_SECONDS and not slow) or now - self.last_report < REPORT_SECONDS:
++            return
++        self.last_report = now
++        stacks = []
++        for thread_id, frame in list(sys._current_frames().items())[:MAX_THREADS]:
++            locations = []
++            while frame is not None and len(locations) < MAX_FRAMES:
++                locations.append(dict(file=frame.f_code.co_filename, line=frame.f_lineno,
++                                      function=frame.f_code.co_name))
++                frame = frame.f_back
++            stacks.append(dict(thread=thread_id, frames=locations))
++        self.emit("stall", loop_lag_s=lag, active=active, stacks=stacks)
++
++    def start(self, loop):
++        def beat():
++            self.heartbeat = time.monotonic()
++            self.timer = loop.call_later(HEARTBEAT_SECONDS, beat)
++
++        def watch():
++            while not self.stop_event.wait(CHECK_SECONDS):
++                self.check()
++
++        beat()
++        self.thread = threading.Thread(target=watch, daemon=True, name="api-watchdog")
++        self.thread.start()
++        self.emit("watchdog_started")
++
++    def close(self):
++        self.stop_event.set()
++        if self.timer is not None:
++            self.timer.cancel()
++        if self.thread is not None:
++            self.thread.join(timeout=1)
++        for handler in self.logger.handlers:
++            handler.close()
++
++    async def __call__(self, scope, receive, send):
++        if scope["type"] == "lifespan":
++            self.start(asyncio.get_running_loop())
++            try:
++                return await self.app(scope, receive, send)
++            finally:
++                self.close()
++        path = scope.get("path", "")
++        if scope["type"] != "http" or not (path.startswith("/api/") or path == "/health"):
++            return await self.app(scope, receive, send)
++        # Only fixed labels: even a crafted URL must not write arbitrary content into the journal.
++        route = path if path in ("/api/live", "/health") else "/api/other"
++        request_id = uuid.uuid4().hex
++        started = time.monotonic()
++        with self.lock:
++            tracked = len(self.active) < MAX_REQUESTS
++            if tracked:
++                self.active[request_id] = dict(request_id=request_id, route=route, started=started,
++                                               phase="dispatch", thread=threading.get_ident())
++        token = _request.set((self, request_id))
++        self.emit("request_start", request_id=request_id, route=route, tracked=tracked)
++        status, outcome, error_type = None, "ok", None
++
++        async def observed_send(message):
++            nonlocal status
++            if message["type"] == "http.response.start":
++                status = message["status"]
++            await send(message)
++
++        try:
++            with phase("route"):
++                return await self.app(scope, receive, observed_send)
++        except BaseException as exc:
++            outcome, error_type = "error", type(exc).__name__
++            raise
++        finally:
++            _request.reset(token)
++            with self.lock:
++                self.active.pop(request_id, None)
++            self.emit("request_end", request_id=request_id, route=route, status=status, outcome=outcome,
++                      error_type=error_type, elapsed_s=time.monotonic() - started)
+--- /dev/null
++++ b/tests/test_api_diagnostics.py
+@@ -0,0 +1,155 @@
++"""An API stall is visible without needing the blocked loop, workers or database."""
++
++import asyncio
++import json
++import threading
++import time
++
++import anyio
++import pytest
++
++from decompnet.app import diagnostics
++from decompnet.app.diagnostics import Diagnostics, phase
++
++
++def records(path):
++    return [json.loads(line) for line in path.read_text().splitlines()]
++
++
++def test_worker_stall_reports_phase_and_stack_without_request_content(tmp_path):
++    path = tmp_path / "api.jsonl"
++    entered, release = threading.Event(), threading.Event()
++
++    async def app(scope, receive, send):
++        def worker():
++            with phase("session_snapshot"):
++                entered.set()
++                assert release.wait(3)
++        await anyio.to_thread.run_sync(worker)
++        await send({"type": "http.response.start", "status": 200})
++        await send({"type": "http.response.body", "body": b"private response"})
++
++    monitor = Diagnostics(app, path)
++
++    def observe():
++        try:
++            assert entered.wait(3)
++            started = next(iter(monitor.active.values()))["started"]
++            monitor.check(started + 11)
++        finally:
++            release.set()
++
++    watcher = threading.Thread(target=observe)
++    watcher.start()
++    sent = []
++
++    async def send(message):
++        sent.append(message)
++
++    async def run():
++        await monitor(dict(type="http", path="/api/live", query_string=b"secret query",
++                           headers=[(b"authorization", b"private bearer")]), None, send)
++
++    try:
++        anyio.run(run)
++        watcher.join(3)
++        rows = records(path)
++        stall = next(r for r in rows if r["event"] == "stall")
++        assert stall["active"][0]["phase"] == "session_snapshot"
++        assert any(f["function"] == "worker" for t in stall["stacks"] for f in t["frames"])
++        assert rows[-1]["status"] == 200
++        assert sent[-1]["body"] == b"private response"
++        assert not monitor.active
++        assert all(word not in path.read_text() for word in ("private bearer", "secret query", "private response"))
++    finally:
++        release.set()
++        monitor.close()
++
++
++def test_stalled_event_loop_is_reported_without_any_dispatched_request(tmp_path):
++    path = tmp_path / "api.jsonl"
++    monitor = Diagnostics(None, path)
++    try:
++        monitor.heartbeat = 100
++        monitor.check(106)
++        monitor.check(107)  # rate limited
++        monitor.check(117)
++        rows = records(path)
++        assert len(rows) == 2
++        assert rows[0]["loop_lag_s"] == 6
++        assert rows[0]["active"] == []
++        assert rows[0]["stacks"]
++    finally:
++        monitor.close()
++
++
++@pytest.mark.parametrize("error", [ValueError, asyncio.CancelledError])
++def test_failure_or_cancellation_keeps_exception_and_cleans_request(tmp_path, error):
++    path = tmp_path / "api.jsonl"
++
++    async def app(*args):
++        raise error("private exception")
++
++    monitor = Diagnostics(app, path)
++    try:
++        with pytest.raises(error):
++            anyio.run(monitor, dict(type="http", path="/api/live"), None, None)
++        assert not monitor.active
++        assert records(path)[-1]["error_type"] == error.__name__
++        assert "private exception" not in path.read_text()
++    finally:
++        monitor.close()
++
++
++def test_lifespan_starts_and_stops_watchdog_and_timer(tmp_path):
++    async def app(*args):
++        assert monitor.thread.is_alive()
++        await asyncio.sleep(0)
++
++    monitor = Diagnostics(app, tmp_path / "api.jsonl")
++    anyio.run(monitor, dict(type="lifespan"), None, None)
++    assert not monitor.thread.is_alive()
++    assert monitor.timer.cancelled()
++
++
++def test_watchdog_thread_records_a_blocked_async_loop(tmp_path, monkeypatch):
++    path = tmp_path / "api.jsonl"
++    monkeypatch.setattr(diagnostics, "CHECK_SECONDS", .005)
++    monkeypatch.setattr(diagnostics, "LOOP_STALL_SECONDS", .01)
++    reported = threading.Event()
++    monitor = Diagnostics(None, path)
++    original_emit = monitor.emit
++
++    def emit(event, **fields):
++        original_emit(event, **fields)
++        if event == "stall":
++            reported.set()
++
++    monkeypatch.setattr(monitor, "emit", emit)
++
++    async def run():
++        monitor.start(asyncio.get_running_loop())
++        try:
++            # Deliberately prevent the loop from serving even /health; only the watchdog can report it.
++            deadline = time.monotonic() + 2
++            while not reported.is_set() and time.monotonic() < deadline:
++                time.sleep(.005)
++            assert reported.is_set()
++        finally:
++            monitor.close()
++
++    anyio.run(run)
++    assert any(r["event"] == "stall" for r in records(path))
++
++
++def test_diagnostic_write_failure_does_not_break_response(tmp_path, monkeypatch):
++    async def app(*args):
++        return 42
++
++    monitor = Diagnostics(app, tmp_path / "api.jsonl")
++    monkeypatch.setattr(monitor.logger, "info", lambda *a: (_ for _ in ()).throw(OSError("disk full")))
++    try:
++        assert anyio.run(monitor, dict(type="http", path="/api/live"), None, None) == 42
++        assert not monitor.active
++    finally:
++        monitor.close()

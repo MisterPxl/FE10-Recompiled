@@ -1,0 +1,21 @@
+{
+ "80302A84": {"name": "GXSetCurrentGXThread", "evidence": "stores OSGetCurrentThread() in a global with interrupts disabled and returns the previous value; last function of GXFifo.c"},
+ "80303DDC": {"name": "GXPeekZ", "evidence": "reads a word at 0xC8000000 | x<<2 | y<<12 | 1<<22 into *r5; follows GXPokeZMode in GXMisc.c"},
+ "80304588": {"name": "GXAdjustForOverscan", "evidence": "copies a 60-byte render mode from r3 to r4 then adjusts it with two u16 margins; first function of GXFrameBuf.c"},
+ "80305D2C": {"name": "GXInitTexObjUserData", "evidence": "stw r4, 0x10(r3); between GXInitTexObjFilter and GXGetTexObjWidth"},
+ "80305D34": {"name": "GXGetTexObjUserData", "evidence": "lwz r3, 0x10(r3); follows the setter of the same field"},
+ "80305D3C": {"name": "GXGetTexObjData", "evidence": "returns (field 0xC & 0xFFFFFF) << 5, the image address; precedes GXGetTexObjWidth"},
+ "80305D9C": {"name": "GXGetTexObjMinFilt", "evidence": "table lookup indexed by bits 5-7 of mode0; between GXGetTexObjMipMap and GXLoadTexObjPreLoaded"},
+ "80305F90": {"name": "GXGetTlutObjData", "evidence": "returns (field 0x4 & 0xFFFFFF) << 5; follows GXInitTlutObj"},
+ "80305F9C": {"name": "GXGetTlutObjNumEntries", "evidence": "lhz r3, 0x8(r3); precedes GXLoadTlut"},
+ "80306ABC": {"name": "GXSetTevIndWarp", "evidence": "builds the arguments of GXSetTevIndirect from two booleans and a matrix selector; follows GXSetTevDirect in GXBump.c"},
+ "80307B1C": {"name": "GXProject", "evidence": "multiplies a point by a 3x4 matrix then projects it; first function of GXTransform.c, before __GXSetProjection"},
+ "80307D98": {"name": "GXLoadPosMtxImm", "evidence": "writes XF command 0x10, (id*4)|0xB0000 then 12 floats to the write-gather pipe; follows GXSetProjectionv"},
+ "80307DE8": {"name": "GXLoadNrmMtxImm", "evidence": "writes XF command 0x10, (id*3+0x400)|0x80000 then 9 floats to the write-gather pipe; precedes GXSetCurrentMtx"},
+ "802F6D10": {"name": "DVDGetTransferredSize", "evidence": "switch on the command block state, returns field 0x20 or 0; follows cbForReadSync in dvdfs.c"},
+ "802FAA70": {"name": "DVDSetAutoInvalidation", "evidence": "swaps a global boolean and returns the previous value; follows DVDGetDriveStatus"},
+ "802FAA80": {"name": "DVDResume", "evidence": "clears the pause flags with interrupts disabled and calls stateReady (fn_802F96EC); precedes DVDCancelAsync"},
+ "802FAEF8": {"name": "DVDCancelAll", "evidence": "pauses, cancels every waiting block then the executing one with callback fn_802FB034; follows cbForCancelSync"},
+ "802FB114": {"name": "DVDCheckDiskAsync", "evidence": "takes a block and a callback, returns early on FatalErrorFlag/PausingFlag then switches on the drive state; between __DVDGetCoverStatus and __DVDPrepareReset. Least certain of the list"},
+ "802FB350": {"name": "__DVDPrepareResetAsync", "evidence": "clears the waiting queue and cancels the executing block with a callback; precedes Callback_802FB46C and __DVDPrepareReset"}
+}

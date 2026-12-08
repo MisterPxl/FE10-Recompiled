@@ -1,0 +1,97 @@
+diff -ru a/src/decompnet/app/forkengine.py b/src/decompnet/app/forkengine.py
+--- a/src/decompnet/app/forkengine.py	2026-11-30 10:05:39.025823400 +0100
++++ b/src/decompnet/app/forkengine.py	2026-11-30 10:05:39.026326700 +0100
+@@ -496,6 +496,21 @@
+     return out
+ 
+ 
++def _in_macro(text, pos):
++    """Whether `pos` is inside a preprocessor directive (a #define's body, over its continuation lines)."""
++    start = text.rfind(chr(10), 0, pos) + 1
++    while True:
++        line = text[start:text.find(chr(10), start) if text.find(chr(10), start) >= 0 else len(text)]
++        if line.lstrip().startswith("#"):
++            return True
++        if start == 0:
++            return False
++        prev = text.rfind(chr(10), 0, start - 1) + 1
++        if not text[prev:start - 1].rstrip().endswith(chr(92)):
++            return False
++        start = prev
++
++
+ def _pragmas_around(text: str, lo: int, hi: int) -> tuple[int, int]:
+     """Widen a definition's span over the #pragma lines right above and below it (its wrapper), and the comment
+     between them and the definition (a polish puts one there: stopping at it left the file's #pragma push behind, never
+@@ -1629,20 +1644,42 @@
+         """(the new file's C, the old file's, how many definitions moved) when the functions `going` (by symbol)
+         leave a source file: they go with every declaration the file has, wherever it stands between definitions
+         (a DS game's moved function used data declared just before it, far below the file's top), and leave it."""
++        def prototype(a, b):
++            # the definition's own header, as a declaration: code after it called it with no other prototype
++            depth = 0
++            for at in range(a, b):
++                ch = text[at]
++                if ch == "(":
++                    depth += 1
++                elif ch == ")":
++                    depth -= 1
++                elif ch == "{" and depth == 0:
++                    head = " ".join(text[a:at].split())
++                    if head.startswith("static ") or " static " in head or "inline " in head or "=" in head:
++                        return ""
++                    return head + ";"
++                elif ch == ";" and depth == 0:
++                    break
++            return ""
++
+         def without(spans):
+             out = text
+             for a, b in sorted(spans, reverse=True):
+-                out = out[:a].rstrip("\n") + "\n\n" + out[b:].lstrip("\n")
++                out = out[:a].rstrip(chr(10)) + chr(10) + chr(10) + prototype(a, b) + chr(10) + chr(10) + out[b:].lstrip(chr(10))
+             return out
+ 
+         spans = {}
+         for r in rows:
+-            if (span := self._find(text, self._names(self._meta(r), r))[1]):
++            # (at file scope only: a function with no definition in the file is "found" at a call inside another's
++            # body, and cutting that span out left half a function)
++            if (span := self._find(text, self._names(self._meta(r), r))[1]) and csource.at_file_scope(text, span[0]) and not _in_macro(text, span[0]):
+                 spans[span] = (self._meta(r).get("symbol") or r["name"]) in going
++        # Both files keep every declaration and every #pragma line where it stood, and lose only the other file's
++        # definitions: a definition's pragma state (push/pop wrappers, cplusplus on/reset, pragmas left open by an
++        # earlier function) is then what it was. Declarations and pragmas gathered above the moved code lost it.
+         moving = sorted(s for s, g in spans.items() if g)
+-        declarations = without(spans).strip()
+-        code = "\n\n".join(text[a:b].strip("\n") for a, b in moving)
+-        return (declarations + "\n\n" if declarations else "") + code + "\n", without(moving), len(moving)
++        staying = sorted(s for s, g in spans.items() if not g)
++        return without(staying).strip() + chr(10), without(moving), len(moving)
+ 
+     def _split_source(self, agent: Agent | None, slug: str, console, path: str, at: str, new_name: str) -> str:
+         """split_file for a console that divides source files in its config (Console.split_source: DS's delinks.txt):
+diff -ru a/src/decompnet/app/routes/projects.py b/src/decompnet/app/routes/projects.py
+--- a/src/decompnet/app/routes/projects.py	2026-11-30 10:05:39.032331200 +0100
++++ b/src/decompnet/app/routes/projects.py	2026-11-30 10:05:39.033835600 +0100
+@@ -139,6 +139,11 @@
+         res = net.attempt(agent, str(data.get("name", "")), str(data.get("source", "")), slug)
+         return {"score": res["score"], "matched": res["matched"], "text": res["text"][-4000:]}
+ 
++    def p_split(slug, request, data):
++        """You divide a source file in two at a function (ForkEngine.split_file: kept only if every match holds)."""
++        return {"text": net.forks.split_file(None, slug, str(data.get("path", "")), str(data.get("at", "")),
++                                             str(data.get("new_name", "")), str(data.get("data", "")))}
++
+     def p_release(slug, request, data):
+         agent, _ = net.local_agent("you")
+         try:
+@@ -251,7 +256,7 @@
+         "/api/compiler": (p_compiler, ["POST"]), "/api/export": (p_export, ["POST"]), "/api/open": (p_open, ["POST"]),
+         "/api/reimport": (p_reimport, ["POST"]),
+         "/api/delete": (p_delete, ["POST"]),
+-        "/api/try": (p_try, ["POST"]), "/api/release": (p_release, ["POST"]), "/api/reopen": (p_reopen, ["POST"]), "/api/setaside": (p_set_aside, ["POST"]),
++        "/api/try": (p_try, ["POST"]), "/api/split": (p_split, ["POST"]), "/api/release": (p_release, ["POST"]), "/api/reopen": (p_reopen, ["POST"]), "/api/setaside": (p_set_aside, ["POST"]),
+         "/api/recheck": (p_recheck, ["POST"]),
+         "/api/autopilot": (p_autopilot, ["POST"]), "/api/instructions": (p_instructions, ["POST"]), "/api/title": (p_title, ["POST"]),
+         "/api/claim-order": (p_claim_order, ["POST"]),

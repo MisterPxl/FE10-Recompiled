@@ -1,0 +1,79 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Repository hygiene & Python syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify requirements.txt installs
+        run: python -m pip install -r requirements.txt
+
+      - name: Run repository hygiene checks
+        run: python tools/check_repo_hygiene.py
+
+  native-probes:
+    name: Standalone Windows x64 native probes
+    runs-on: windows-latest
+    env:
+      LLVM_MINGW_TAG: "20261117"
+      LLVM_MINGW_NAME: "llvm-mingw-20261117-ucrt-x86_64"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache LLVM-MinGW
+        id: cache-llvm-mingw
+        uses: actions/cache@v4
+        with:
+          path: .tools/llvm-mingw
+          key: llvm-mingw-${{ env.LLVM_MINGW_NAME }}
+
+      - name: Download LLVM-MinGW
+        if: steps.cache-llvm-mingw.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force .tools/llvm-mingw | Out-Null
+          $zip = ".tools/llvm-mingw/$env:LLVM_MINGW_NAME.zip"
+          $url = "https://github.com/mstorsjo/llvm-mingw/releases/download/$env:LLVM_MINGW_TAG/$env:LLVM_MINGW_NAME.zip"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath .tools/llvm-mingw -Force
+          Remove-Item $zip
+
+      - name: Run standalone native-port probes (no game files required)
+        shell: pwsh
+        run: |
+          $clang = ".tools/llvm-mingw/$env:LLVM_MINGW_NAME/bin/clang.exe"
+          $probes = @(
+            'check_native_threads.py',
+            'check_native_font.py',
+            'check_native_exp_heap.py',
+            'check_native_unit_heap.py',
+            'check_native_lists.py',
+            'check_native_msl.py',
+            'check_native_nand.py'
+          )
+          foreach ($probe in $probes) {
+            Write-Host "=== Running $probe ==="
+            $name = [System.IO.Path]::GetFileNameWithoutExtension($probe)
+            python "tools/native/checks/$probe" --clang $clang --report ".local/ci-reports/$name"
+            if ($LASTEXITCODE -ne 0) {
+              throw "Probe $probe failed with exit code $LASTEXITCODE"
+            }
+          }

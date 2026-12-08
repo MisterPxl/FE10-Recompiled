@@ -1,0 +1,14 @@
+{
+ "exclude_libraries_in_revision_0": [
+  {
+   "source": "petari/src/MetroTRK/debugger/embedded/MetroTRK/Processor/ppc/Generic/targimpl.c",
+   "why": "linked from source, it moved everything behind it by 4 bytes (its .text ends 4 bytes before the 16-aligned object that follows; place.py gives it that padding)"
+  }
+ ],
+ "keep_previous_selection": [
+  {
+   "unit": "80283B08-80287834",
+   "why": "the selection try_units.py finds for it makes .sdata2 8 bytes short; the public project keeps its previous line too (its round m37). Addresses of revision 1, as in the public project"
+  }
+ ]
+}

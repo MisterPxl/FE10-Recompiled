@@ -1,0 +1,19 @@
+Revision 0 of RFEE01: fn_80006A0C does not bring an index past the end back to 0.
+Revision 1 added that check; the function is inlined in fn_80006A54, fn_80006B64 and
+fn_80006C98, which is why all four differ between the revisions.
+
+diff --git a/src/game/rA_800068A0/fn_800068A0.c b/src/game/rA_800068A0/fn_800068A0.c
+index eb693a5..cd7b3bd 100644
+--- a/src/game/rA_800068A0/fn_800068A0.c
++++ b/src/game/rA_800068A0/fn_800068A0.c
+@@ -87,9 +87,7 @@ void fn_80006938(ResHeader* h) {
+ }
+ 
+ ResPair* fn_80006A0C(ResHeader* h, u32 idx) {
+-    if (h->count <= idx) {
+-        idx = 0;
+-    }
++    /* revision 1 adds here: if (h->count <= idx) idx = 0; */
+     return &h->table[idx];
+ }
+ 
