@@ -1,0 +1,11 @@
+--- a/src/game/rN_8025EEF0/equiv/fn_802818FC.cpp
++++ b/src/game/rN_8025EEF0/equiv/fn_802818FC.cpp
+@@ -158,7 +158,7 @@
+     tbegin((s16)(0x130 - ((u32)w >> 1)), 67.0f);
+     tend(fn_800CD204(0x3E), 0.8f, buf);
+     fn_8007E154();
+-    fn_8007E74C(fn_8028270C, 0);
++    fn_8007E74C((void *)fn_8028270C, 0);
+     fn_8007E164();
+     off = 0;
+     e = o->list;

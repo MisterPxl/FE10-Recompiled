@@ -25,9 +25,11 @@ The code and documents of this repository are dedicated to the public domain und
 
 - `native-port/ax_mixer/` reuses the project-owned code of [Recharged](https://github.com/previouslevelgames/recharged)
   (CC0 1.0). Details and changes: `native-port/ax_mixer/PROVENANCE.md`.
-- `public-base/` only holds our additions to the decompilation
+- `public-base/` holds our additions to the decompilation
   [Cenzo239/radiant-dawn-decomp](https://github.com/Cenzo239/radiant-dawn-decomp) (CC0 1.0), pinned at the commit in
-  `public-base/upstream.json`. The decompilation itself is not copied here.
+  `public-base/upstream.json`: matched per-function sources (`overlay/`), revision 0 patches (`rev0/`), and
+  reconstructed C/C++ fallback stand-ins and portability patches (`fallbacks/`). The upstream decompilation itself
+  is not copied here.
 
 ## Tools and libraries used but not included
 

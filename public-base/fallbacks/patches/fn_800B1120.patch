@@ -1,0 +1,16 @@
+--- a/src/game/rG_800A3D88/wip/fn_800B1120.cpp
++++ b/src/game/rG_800A3D88/wip/fn_800B1120.cpp
+@@ -98,10 +98,10 @@
+     fn_80006F20(c->mdl);
+     fn_80009C7C(c->mdl, 0x100);
+     fn_80008F64(c->mdl, 0xFF);
+-    fn_80014E24(fn_80007F3C(c->mdl), 0, fn_800B053C, 2);
+-    fn_80014E24(fn_80007F3C(c->mdl), 0, fn_800B0554, 4);
++    fn_80014E24(fn_80007F3C(c->mdl), 0, (void *)fn_800B053C, 2);
++    fn_80014E24(fn_80007F3C(c->mdl), 0, (void *)fn_800B0554, 4);
+     c->mdl->m88 = c;
+-    fn_80014E24(fn_80007F3C(c->mdl), S(0x80365892), fn_800B0340, 2);
++    fn_80014E24(fn_80007F3C(c->mdl), S(0x80365892), (void *)fn_800B0340, 2);
+     fn_80008F54(c->mdl, 0x87);
+     fn_80008F5C(c->mdl, 2);
+     if (fn_800A7460(c->data, S(0x80365898))) c->m50 |= 2;

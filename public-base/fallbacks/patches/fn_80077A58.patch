@@ -1,0 +1,17 @@
+--- a/src/game/rJ_800799AC/equiv/fn_80077A58.cpp
++++ b/src/game/rJ_800799AC/equiv/fn_80077A58.cpp
+@@ -147,12 +147,12 @@
+     f->hdr = h;
+     h->v10 = h->v12 = h->v08 + h->v0A;
+     f->count = (h->pixels - h->glyphs) >> 4;
+-    g = (Glyph*)((u32)f->hdr + h->glyphs) + (f->count - 1);
++    g = (Glyph*)(FE10_PTRINT(f->hdr) + h->glyphs) + (f->count - 1);
+     while (g->code == 0) {
+         g--;
+         f->count--;
+     }
+-    f->cur = (Glyph*)((u32)f->hdr + h->glyphs);
++    f->cur = (Glyph*)(FE10_PTRINT(f->hdr) + h->glyphs);
+ }
+ 
+ FontHdr* fn_80077478(Font* f, const char* name, int flags);

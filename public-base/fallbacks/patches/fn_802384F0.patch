@@ -1,0 +1,90 @@
+--- a/src/game/rI_801DD7D4/equiv/fn_802384F0.cpp
++++ b/src/game/rI_801DD7D4/equiv/fn_802384F0.cpp
+@@ -66,33 +66,33 @@
+ }
+ static inline void* tail1(u32 size, const char* hint) {
+     int h = lbl_804CAA9C;
+-    int p = h;
++    void* p;
+     evict1(h, size);
+-    p = (int)fn_80078D28(h, -size, hint, size);
++    p = fn_80078D28(h, -size, hint, size);
+     if (p == 0) fn_8007914C();
+     return (void*)p;
+ }
+ static inline void* tail2(u32 size) {
+     int h = lbl_804CAA9C;
+-    int p = h;
++    void* p;
+     evict2(h, size);
+-    p = (int)fn_8030E344(lbl_804CBF90, size, -0x20);
++    p = fn_8030E344(lbl_804CBF90, size, -0x20);
+     if (p == 0) fn_8007914C();
+     return (void*)p;
+ }
+ static inline void* head1(u32 size, const char* hint) {
+     int h = lbl_804CAA9C;
+-    int p = h;
++    void* p;
+     evict1(h, size);
+-    p = (int)fn_80078D28(h, size, hint, size);
++    p = fn_80078D28(h, size, hint, size);
+     if (p == 0) { fn_8007914C(); fn_8023DE84(); }
+     return (void*)p;
+ }
+ static inline void* head2(u32 size) {
+     int h = lbl_804CAA9C;
+-    int p = h;
++    void* p;
+     evict2(h, size);
+-    p = (int)fn_8030E344(lbl_804CBF90, size, 0x20);
++    p = fn_8030E344(lbl_804CBF90, size, 0x20);
+     if (p == 0) { fn_8007914C(); fn_8023DE84(); }
+     return (void*)p;
+ }
+@@ -107,12 +107,12 @@
+         const char* hint = e->name + n;
+         if (e->flags & 0x10) {
+             void* p = head1(size + 4, hint);
+-            e->data = (u32)p;
++            e->data = ptr32<void>(p).offset;
+             e->size = size;
+-            ((u32*)((u32)p + 0x40000000))[size] = 0;
++            ((u32*)p)[size] = 0;
+         } else {
+             void* p = head1(size, hint);
+-            e->data = (u32)p;
++            e->data = ptr32<void>(p).offset;
+             e->size = size;
+         }
+     } else {
+@@ -120,16 +120,16 @@
+         strlen(e->name);
+         if (e->flags & 0x10) {
+             void* p = head2(size + 4);
+-            e->data = (u32)p;
++            e->data = ptr32<void>(p).offset;
+             e->size = size;
+-            ((u32*)((u32)p + 0x40000000))[size] = 0;
++            ((u32*)p)[size] = 0;
+         } else {
+             void* p = head2(size);
+-            e->data = (u32)p;
++            e->data = ptr32<void>(p).offset;
+             e->size = size;
+         }
+     }
+-    fn_8017FBCC(src, e->data, fn_8023BEF8, e);
++    fn_8017FBCC(src, e->data, (void *)fn_8023BEF8, e);
+ }
+ static inline void freeData(FE* e, u32 p) {
+     if ((p & 0xF0000000) != 0x90000000) {
+@@ -150,7 +150,7 @@
+         FE* c;
+         e->flags |= 4;
+         c = fn_8023D9B8();
+-        if (c != NULL && fn_8023A0BC(c, e->name, e, 0x80484, fn_8023BE80) != 0) {
++        if (c != NULL && fn_8023A0BC(c, e->name, e, 0x80484, (void *)fn_8023BE80) != 0) {
+             c->a4b = -1;
+             if ((e->flags & 0x04000000) && !(e->flags & 0x00100000)) {
+                 startLoad(e);

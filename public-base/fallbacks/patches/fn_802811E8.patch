@@ -1,0 +1,11 @@
+--- a/src/game/rN_8025EEF0/equiv/fn_802811E8.cpp
++++ b/src/game/rN_8025EEF0/equiv/fn_802811E8.cpp
+@@ -25,7 +25,7 @@
+ void fn_80179A7C(void* p, int a);
+ void fn_8017980C(void* p, int a, int b, int c);
+ }
+-inline void* operator new(unsigned long, void* p) { return p; }
++inline void* operator new(__SIZE_TYPE__, void* p) { return p; }
+ 
+ #pragma pool_strings on
+ 

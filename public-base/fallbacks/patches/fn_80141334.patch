@@ -1,0 +1,11 @@
+--- a/src/game/rL_80133EB4/equiv/fn_80141334.cpp
++++ b/src/game/rL_80133EB4/equiv/fn_80141334.cpp
+@@ -81,7 +81,7 @@
+     s *= 5.0f * mm->scale;
+     if (0.0f == s) return 0;
+     void* a = (void*)fn_800120A0();
+-    if ((int)a == 4) {
++    if (FE10_PTRINT(a) == 4) {
+         F f;
+         u8 m3[0x18];
+         Tex tex;

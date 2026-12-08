@@ -9,7 +9,7 @@ FE10 (RFEE01, revision 1) compiles for Windows x64, and its compiled `main` runs
 disc through Aurora, initialises the original sound stack, runs the game's process (proc) scripts and plays
 the opening movie for 100 seconds without a fault. The movie's colours are wrong, and nothing after it has
 been reached: no logo, title screen, menu, map or battle. **The game is not playable.** The bench is not a
-finished program: 636 symbols are still unresolved, and each becomes a stub that stops the program when
+finished program: 630 symbols are still unresolved, and each becomes a stub that stops the program when
 called. Nothing has been compared with a Wii or Dolphin run, except that a probe reads a real Dolphin save and
 writes it back byte for byte. macOS has not been tried.
 
@@ -21,8 +21,8 @@ them; "verified" means compared with a named reference.
 
 | Area | State | Current blocking point |
 | --- | --- | --- |
-| Build (compile) | Done for Windows x64 | Not reproducible from a fresh clone ([BUILD.md](BUILD.md)) |
-| Link | In progress | 636 unresolved symbols; no standalone executable |
+| Build (compile) | Done for Windows x64 | Reference toolchain install not documented yet ([BUILD.md](BUILD.md)) |
+| Link | In progress | 630 unresolved symbols; no standalone executable |
 | Boot | Runs | Nothing after the opening movie is reached |
 | Graphics | In progress | Wrong movie colours |
 | Audio | In progress | The game has not requested a sound yet; sound objects not ported |
@@ -35,7 +35,7 @@ them; "verified" means compared with a named reference.
   sources of the public base (`TARGET_PC=1`, `FE10_NONMATCHING`) and library sources from `lib/` (audio SDK,
   nw4r snd, MEM, SC). PC changes come from `native-port/` and from Python overlays under `tools/` that write
   `#if TARGET_PC` blocks into a generated copy of the tree.
-- **Link.** The strict link (game, fallback lot, `native-port/`, Aurora bridge) leaves 636 unresolved symbols
+- **Link.** The strict link (game, fallback lot, `native-port/`, Aurora bridge) leaves 630 unresolved symbols
   and 0 duplicates, mostly DOL data labels (`lbl_*`) and virtual tables. DOL data whose layout was measured is
   placed at link time.
 - **Boot.** `main` reads about 30 files from the disc, unpacks compressed ones, builds the game font, starts the
@@ -74,13 +74,12 @@ them; "verified" means compared with a named reference.
   PowerPC assembly, 691 of which already have an exact source.
 - **Native build: no assembly.** PowerPC code cannot run on x64. Each function's own source file is compiled,
   so the 8,929 exact sources are used as C or C++.
-- **C fallbacks.** The 258 gaps come from a *fallback lot*: one C stand-in each, taken from the public
-  project's `equiv/` sources (equivalent but not exact), its `wip/` drafts, or the best attempt of the
-  maintainer's private decompilation workshop (4 December: 138, 1 and 116 of the 255 then open). **None has been
-  checked to behave like the original.** Several were adapted by hand for native layouts (resource manager,
-  heap, movie player, GX FIFO, float argument order); some are linked but replaced by native code.
-- **Library code.** `SoundArchivePlayer` is approximated. Not defined yet: `fn_80291CEC` (integer to string),
-  `fn_80290EAC` (`rand`), `vsprintf`, `fprintf`.
+- **C fallbacks.** The 258 gaps come from a *fallback lot* built in one command by `native_fallbacks.py` from
+  `public-base/fallbacks/`: 129 upstream `equiv/`, 45 upstream `wip/` (36 with minimal portability patches), and
+  84 self-contained CC0 stand-ins. **None has been checked to behave like the original.** Native overlays adapt
+  the resource manager, heap, movie player, GX FIFO and float argument order automatically at build time.
+- **Library code.** `SoundArchivePlayer` is approximated. `fn_80291CEC` (`itoa`), `fn_80290EAC` (`rand`),
+  `vsprintf` (`fn_80290C84`) and `fprintf` (`fn_80290B48` + `__files`) are implemented in `native-port/windows_msl.c`.
 
 ## Open tasks
 
@@ -109,10 +108,11 @@ In priority order. *Good first task* marks self-contained items.
 
 **3. Reproducible build** ([BUILD.md](BUILD.md))
 
-- [ ] Rebuild the fallback lot in one command from a fresh clone, without the private workshop.
-- [ ] Script the DOL label inventory and layout measurements the link reuses.
+- [x] Rebuild the fallback lot in one command from a fresh clone, without the private workshop (`public-base/fallbacks/` + `native_fallbacks.py`).
+- [x] Script the DOL label inventory and layout measurements the link reuses (`tools/native/dol/native_dol_generate.py`).
 - [x] *Good first task:* make the hard-coded paths of the `run_native_*.ps1` launchers parameters (`native_env.ps1` + optional `.local/native-config.ps1`).
-- [ ] *Good first task:* record the Aurora bridge configure command (`requirements.txt` added).
+- [x] *Good first task:* record the Aurora bridge configure command and add a Python requirements file (`build_aurora_bridge.ps1`, `requirements.txt`).
+- [ ] Document the reference toolchain install in `.tools/decomp-toolchains/`.
 - [ ] Produce a game executable that is not the bench.
 
 **4. Subsystems**
@@ -125,7 +125,7 @@ In priority order. *Good first task* marks self-contained items.
   0x1000-byte block `a70`.
 - [ ] GX exports: `GXSetTevColor`, `GXSetArray`/`GXSetVtx*v` (byte order), display lists (`fn_80018888`),
   `GXCopyTex` prototype, `GXSetCurrentGXThread`; `fn_8014348C` and two fallbacks pass a pointer to `GXSetTevKColor`.
-- [ ] *Good first task:* implement `fn_80291CEC`, `rand`, `vsprintf` and `fprintf` in the native C library
+- [x] *Good first task:* implement `fn_80291CEC`, `rand`, `vsprintf` and `fprintf` in the native C library
   layer, with cases in `check_native_msl`.
 - [ ] Input: try a real controller with `FE10_WINDOW=1`; check the `KPADStatus` layout.
 - [ ] Smaller gaps: libm differs from fdlibm in the last bit; SC returns only the language (English);

@@ -1,0 +1,11 @@
+--- a/src/game/rN_8025EEF0/equiv/fn_8027970C.cpp
++++ b/src/game/rN_8025EEF0/equiv/fn_8027970C.cpp
+@@ -97,7 +97,7 @@
+         lbl_804CC0A0.h = (int)hh;
+     }
+     fn_8007E154();
+-    fn_8007E74C(fn_80272F94, &lbl_804CC0A0);
++    fn_8007E74C((const void *)fn_80272F94, &lbl_804CC0A0);
+     fn_8007E164();
+     {
+     f32 sc;

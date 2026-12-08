@@ -1,0 +1,11 @@
+--- a/src/game/rI_801DD7D4/wip/r20/fn_80206310.cpp
++++ b/src/game/rI_801DD7D4/wip/r20/fn_80206310.cpp
+@@ -73,7 +73,7 @@
+         o->a6c = 0.0f;
+         o->a70 = 0;
+         o->a72 = 0;
+-        fn_8028BFD8(o->ls, fn_802109C0, fn_801EDEE4, 0xc, 3);
++        fn_8028BFD8(o->ls, (void *)fn_802109C0, (void *)fn_801EDEE4, 0xc, 3);
+         o->aa0 = 0;
+         memset(o->a58, 0, 6);
+         memset(o->a5e, 0, 6);

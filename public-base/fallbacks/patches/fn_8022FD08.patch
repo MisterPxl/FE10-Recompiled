@@ -1,0 +1,62 @@
+--- a/src/game/rI_801DD7D4/equiv/fn_8022FD08.cpp
++++ b/src/game/rI_801DD7D4/equiv/fn_8022FD08.cpp
+@@ -279,13 +279,13 @@
+ struct S12 { u8 p[0x58]; WQ2* a58; };
+ void fn_80227B2C(S12* s);
+ 
+-template <class T> static inline void mvRi(void* s, T*& w, s16 x) { XY p; s16 y = ((Wy*)w)->y; p.x = x; p.y = y; fn_801E495C(s, w, &p, 0); }
+-template <class T> static inline void mvRj(void* s, T*& w, s16 x) { mvRi(s, w, x); }
+-template <class T> static inline void mvR(void* s, T*& w, s16 x) { mvRj(s, w, x); }
++extern "C++" { template <class T> static inline void mvRi(void* s, T*& w, s16 x) { XY p; s16 y = ((Wy*)w)->y; p.x = x; p.y = y; fn_801E495C(s, w, &p, 0); } }
++extern "C++" { template <class T> static inline void mvRj(void* s, T*& w, s16 x) { mvRi(s, w, x); } }
++extern "C++" { template <class T> static inline void mvR(void* s, T*& w, s16 x) { mvRj(s, w, x); } }
+ int fn_802172F8(void*);
+ int fn_801A2224(void*);
+-void fn_801A1DCC(void*, int, f32, f32);
+-void fn_801A1AC4(void*, void*, int, f32, f32);
++void fn_801A1DCC(void*, p32arg, f32, f32);
++void fn_801A1AC4(void*, void*, p32arg, f32, f32);
+ void fn_801A1CFC(void*);
+ void fn_801A1F64(void*, void*, f32, f32);
+ void fn_801A1BE0(void*, void*, void*, f32, f32);
+@@ -342,13 +342,13 @@
+     XY c = mk(((LI*)a)->v30());
+     void* v = fn_8011A0A8(cur);
+     f32 x = c.x; f32 y = c.y;
+-    fn_801A1DCC(&lbl_8041EB20, (int)v, x, y);
++    fn_801A1DCC(&lbl_8041EB20, FE10_PTRINT(v), x, y);
+ }
+ static inline void sh2(void* s, void* a, void* cur) {
+     XY c = mk(((LI*)a)->v30());
+     void* v = fn_8011A0A8(cur);
+     f32 x = c.x; f32 y = c.y;
+-    fn_801A1AC4(&lbl_8041EB20, s, (int)v, x, y);
++    fn_801A1AC4(&lbl_8041EB20, s, FE10_PTRINT(v), x, y);
+     lbl_8041EB20.fl |= 2;
+ }
+ void fn_80228118(S14* s);
+@@ -460,20 +460,20 @@
+ int fn_80119F24(void*, void*);
+ struct It3 { u8 p[0x1c]; u8 a1c; u8 p1d; u8 a1e; };
+ struct S24 { u8 p[0x54]; Wy* a54; Wy* a58; };
+-template <class T> static inline void mvR1(void* s, T*& w, s16 x) { XY p; s16 y = ((Wy*)w)->y; p.x = x; p.y = y; fn_801E495C(s, w, &p, 1); }
+-template <class T> static inline void mvRa(void* s, T*& w, s16 x) { mvR1(s, w, x); }
++extern "C++" { template <class T> static inline void mvR1(void* s, T*& w, s16 x) { XY p; s16 y = ((Wy*)w)->y; p.x = x; p.y = y; fn_801E495C(s, w, &p, 1); } }
++extern "C++" { template <class T> static inline void mvRa(void* s, T*& w, s16 x) { mvR1(s, w, x); } }
+ static inline void msg3(const char* m, void* s, void* a) { popup(m, s, mk(((LV2*)a)->v3C())); }
+ static inline void sha(void* a, void* cur) {
+     XY c = mk(((LV2*)a)->v3C());
+     void* v = fn_8011A0A8(cur);
+     f32 x = c.x; f32 y = c.y;
+-    fn_801A1DCC(&lbl_8041EB20, (int)v, x, y);
++    fn_801A1DCC(&lbl_8041EB20, FE10_PTRINT(v), x, y);
+ }
+ static inline void shb(void* s, void* a, void* cur) {
+     XY c = mk(((LV2*)a)->v3C());
+     void* v = fn_8011A0A8(cur);
+     f32 x = c.x; f32 y = c.y;
+-    fn_801A1AC4(&lbl_8041EB20, s, (int)v, x, y);
++    fn_801A1AC4(&lbl_8041EB20, s, FE10_PTRINT(v), x, y);
+     lbl_8041EB20.fl |= 2;
+ }
+ static inline void rel2(Wy*& w) {

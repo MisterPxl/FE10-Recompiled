@@ -1,0 +1,11 @@
+--- a/src/game/rI_801DD7D4/equiv/fn_80225650.cpp
++++ b/src/game/rI_801DD7D4/equiv/fn_80225650.cpp
+@@ -103,7 +103,7 @@
+     addAll((Lst*)s->a44, (u8*)lbl_804CB814[0xf]);
+     {
+         L84* l = s->a44;
+-        l->a7c = fn_80225C70;
++        l->a7c = (void *)fn_80225C70;
+         l->a80 = 0;
+     }
+     fn_801E5448(s, s->a44);

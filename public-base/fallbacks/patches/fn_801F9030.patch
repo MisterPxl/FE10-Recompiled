@@ -1,0 +1,11 @@
+--- a/src/game/rI_801DD7D4/wip/r20/fn_801F9030.cpp
++++ b/src/game/rI_801DD7D4/wip/r20/fn_801F9030.cpp
+@@ -93,7 +93,7 @@
+         b->x90 = 0.0f;
+         b->x94 = 0;
+         b->x96 = 0;
+-        fn_8028BFD8(b->arr, fn_801FDAE0, fn_801FDAF8, 0xc, 0xc);
++        fn_8028BFD8(b->arr, (void *)fn_801FDAE0, (void *)fn_801FDAF8, 0xc, 0xc);
+         b->x130 = 0;
+         memset(b->x58, 0, 0x18);
+         memset(b->x70, 0, 0x18);

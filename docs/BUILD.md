@@ -6,8 +6,9 @@ in [../tools/README.md](../tools/README.md).
 This builds a **test bench**, not a game executable: it links the compiled game and runs `main` until the first
 missing function, a fault or a watchdog timeout. Current state: [STATUS.md](STATUS.md).
 
-**Not yet reproducible from a fresh clone.** Inputs that exist only on the maintainer's machine are marked
-**Gap** and listed at the end.
+**Partially reproducible from a fresh clone.** The native compile, fallback lot, Aurora bridge, DOL layout
+generation and strict link now run end-to-end without the private workshop; the few remaining setup gaps are
+marked **Gap** and listed at the end.
 
 ## Prerequisites
 
@@ -29,8 +30,8 @@ Nothing from the game is in this repository. Game files and generated artefacts 
   by the execution policy; the launchers are run from a PowerShell session.
 - **CMake 3.25+ and Ninja** for the Aurora bridge.
 - **Aurora**: [encounter/aurora](https://github.com/encounter/aurora) checked out in `.local/references/aurora`
-  (commit recorded in the docs: `f77492f74b0a`), and the Windows x64 nod package it pins (`bin/nod.dll`,
-  `lib/nod.lib`, `include/`).
+  at commit `f77492f74b0a81895511220bafa6bdc7e8bb9734` (its CMake build fetches Dawn, SDL3, libpng and zlib-ng;
+  `build_aurora_bridge.ps1` downloads the pinned `nod` package).
 - Optional: a real save `FE10_US.dat` (Dolphin NAND or Wii) for `check_native_save_dolphin.py`.
 
 ## 1. Game files
@@ -57,7 +58,8 @@ Steps: `stage build catalog survey analyze try units build`, or `all`; options `
 pinned in `public-base/upstream.json` plus `public-base/overlay/` (and, for revision 0, the address move and
 `public-base/rev0/patches/`). `all` must end with `main.dol ... identical` (about 50 minutes). The native
 compile reads the tree's `compile_commands.json` and `build/tmp/buildtree/survey.json`. The revision 0 tree is
-only read by the fallback generator.
+only needed when retargeting or checking revision 0 (`--revision 0`); the Windows x64 native build only needs
+revision 1.
 
 ## 3. Native compile
 
@@ -74,51 +76,80 @@ Expected: 2,903/2,903 units, 0 errors (about 30 s). Output: `objects/`, `summary
 
 ## 4. Fallback lot
 
-The link needs a lot folder (`manifest.json` with every entry `ok`, `obj/*.obj`, `obj/main.obj`). Current lot:
-`.local/native-fallbacks/rd-rev1-windows-20261206-x64-gfx-thp-3`. The generator is:
+The link needs a lot folder (`manifest.json` with every entry `ok`, `obj/*.obj`, `obj/main.obj`) covering the
+258 functions without an exact source in the pinned decompilation. `public-base/fallbacks/` holds the manifest
+(`selection.json`), 36 minimal unified patches for upstream `equiv/` and `wip/` files (`patches/`), and 84
+self-contained CC0 stand-ins (`sources/`). Build the complete lot in one command:
 
 ```powershell
-python tools/native/fallbacks/native_fallbacks.py --native-port-overlay .local/diagnostics/native-public-<name>/native-overlay.json `
-  --out .local/native-fallbacks/<new lot> [--scores <json>] [--tree <tree>] [--clang <clang>]
+python tools/native/fallbacks/native_fallbacks.py --tree .local/retarget/rd-rev1 `
+  --native-port-overlay .local/diagnostics/native-public-<name>/native-overlay.json `
+  --out .local/native-fallbacks/<lot>
 ```
 
-**Gap (main one).** It reads the private decompdecomp workshop (`.local/decompdecomp/.decomp/decomp.db`,
-`.local/reconstruction`), and its default `--scores` comes from `fallback_sources.py`, which reads the same
-database. A fresh run does not give a complete lot (88 compile and 9 preparation failures recorded). The
-current lot comes from hand-patched copies, then `native_fallback_refresh.py --source-lot --fresh-lot --lot`,
-`native_gx_fallbacks.py --source-lot --lot`, and `native_resource_fallbacks.py`, `native_heap_fallbacks.py`,
-`native_float_abi_overlay.py` (`--source-lot --lot --native-port-overlay`).
+Expected: 258/258 `ok` (257 objects, about 9 s), exit code 0, with GX-pipe rewrites, resource/heap overlays,
+and float-ABI fixes applied and checked automatically.
 
 ## 5. Aurora bridge
 
-`native-port/aurora/` builds `fe10_aurora.dll` and `libfe10_aurora.dll.a` (maintainer's build folder:
-`.local/aurora-bridge-win64`). Documented settings: `FE10_AURORA_SOURCE` (Aurora checkout), the LLVM-MinGW
-compilers with the Ninja generator, `FE10_NOD_ROOT` (nod package), `AURORA_CACHE_USE_ZSTD=OFF`. The
-`CMakeLists.txt` patches two Aurora sources at configure time and fails if those lines changed. Rebuild with
-`cmake --build .local/aurora-bridge-win64`; a bench still running locks the DLL.
+`native-port/aurora/` builds `fe10_aurora.dll` and `libfe10_aurora.dll.a` (default build folder:
+`.local/aurora-bridge-win64`) against [encounter/aurora](https://github.com/encounter/aurora) checked out at
+commit `f77492f74b0a81895511220bafa6bdc7e8bb9734` in `.local/references/aurora`:
 
-**Gap:** the exact configure command is not recorded. The runtime DLLs come from a separate Aurora build tree,
-`.local/aurora-win64/_deps/` (`dawn_prebuilt-src/bin`, `nod_prebuilt-src/bin`, `sdl3_prebuilt-src/bin`,
-`png-build`, `zlib-build`), whose origin is not recorded either.
+```powershell
+git clone https://github.com/encounter/aurora .local/references/aurora
+git -C .local/references/aurora checkout f77492f74b0a81895511220bafa6bdc7e8bb9734
+.\tools\native\scripts\build_aurora_bridge.ps1                 # fresh deps + bridge build
+.\tools\native\scripts\build_aurora_bridge.ps1 -SkipAuroraDeps # rebuild bridge only
+.\tools\native\scripts\build_aurora_bridge.ps1 -DryRun         # print CMake commands only
+```
 
-## 6. Link
+What `build_aurora_bridge.ps1` does (with LLVM-MinGW's `bin/` prepended to `PATH`):
+
+1. **Aurora dependencies & runtime DLLs (`.local/aurora-win64/_deps/`)** — downloads the pinned prebuilt `nod`
+   package (`v2.0.0-alpha.12`, `libnod-windows-x86_64.tar.gz`) into `.local/aurora-win64/_deps/nod_prebuilt-src/`,
+   configures Aurora with Ninja (`-DAURORA_RVL=ON`, `-DAURORA_ENABLE_DVD=OFF`, `-DAURORA_ENABLE_CARD=OFF`,
+   `-DAURORA_ENABLE_THP=OFF`, `-DAURORA_ENABLE_EXAMPLES=OFF`, `-DAURORA_ENABLE_TESTS=OFF`,
+   `-DAURORA_CACHE_USE_ZSTD=OFF`, `-DTRACY_ENABLE=OFF`), and builds `zlib-ng` and `png_shared`. This populates
+   all five runtime DLL folders (`dawn_prebuilt-src/bin`, `nod_prebuilt-src/bin`, `sdl3_prebuilt-src/bin`,
+   `png-build`, `zlib-build`).
+2. **Bridge configure & build (`.local/aurora-bridge-win64`)** — configures `native-port/aurora/` with Ninja,
+   LLVM-MinGW `clang.exe` / `clang++.exe`, `-DCMAKE_BUILD_TYPE=Release`, `-DFE10_AURORA_SOURCE=...`,
+   `-DFE10_NOD_ROOT=...`, `-DFETCHCONTENT_BASE_DIR=...`, `-DAURORA_CACHE_USE_ZSTD=OFF`,
+   `-DAURORA_ENABLE_CARD=ON`, `-DAURORA_ENABLE_THP=ON`, then builds `--target fe10_aurora`.
+
+`native-port/aurora/CMakeLists.txt` generates patched copies of Aurora's `lib/gx/gx.cpp` (GX shutdown release),
+`lib/dolphin/thp/THPDec.cpp` (`kBuggyQuarterIdct = true`), and Dawn's `DawnNative.h` (MSVC `ChainedStruct` tail
+padding under MinGW) in the build directory without editing `.local/references/aurora`, and fails at configure
+time if those lines change. For incremental edits under `native-port/aurora/`, rebuild with
+`cmake --build .local/aurora-bridge-win64 --target fe10_aurora` (a bench still running locks `fe10_aurora.dll`).
+
+## 6. DOL layouts and link
+
+First generate the DOL label inventory and Clang IR layout measurements (`labels-dol.tsv`, `layouts.json`,
+`relocation-layouts.json`) from your revision 1 tree (about 42 s; rerun when overlays or the fallback lot
+change DOL data references):
+
+```powershell
+python tools/native/dol/native_dol_generate.py --tree .local/retarget/rd-rev1 `
+  --sources .local/diagnostics/native-public-<name> --fallbacks .local/native-fallbacks/<lot> `
+  --aurora-import-library .local/aurora-bridge-win64/libfe10_aurora.dll.a `
+  --out .local/diagnostics/native-dol-<name>
+```
+
+Then run the strict *report* link:
 
 ```powershell
 python tools/native/native_link_public.py --sources .local/diagnostics/native-public-<name> `
-  --fallbacks .local/native-fallbacks/rd-rev1-windows-20261206-x64-gfx-thp-3 --report .local/diagnostics/native-link-<name> `
-  --dol-inventory .local/diagnostics/native-link-20261205-x64-single-owner/labels-dol.tsv `
-  --dol-layouts .local/diagnostics/native-link-20261205-x64-dol-data/layouts.json --dol-relocations `
-  --dol-relocation-layouts .local/diagnostics/native-link-20261205-x64-dialogue/relocation-layouts.json `
+  --fallbacks .local/native-fallbacks/<lot> --report .local/diagnostics/native-link-<name> `
+  --dol-inventory .local/diagnostics/native-dol-<name>/labels-dol.tsv `
+  --dol-layouts .local/diagnostics/native-dol-<name>/layouts.json --dol-relocations `
+  --dol-relocation-layouts .local/diagnostics/native-dol-<name>/relocation-layouts.json `
   --aurora-import-library .local/aurora-bridge-win64/libfe10_aurora.dll.a
 ```
 
-A strict *report* link: exit code 1, with `unresolved.tsv`, `duplicates.txt`, `link-summary.json` and
-`fe10-rd-rev1.rsp`. Latest: 636 unresolved, 0 duplicates.
-
-**Gap:** the three `--dol-*` files are frozen measurements of 5 December, made from earlier link reports with
-`native_dol_label_inventory.py --tree --before --after --out` and
-`native_dol_layouts.py --inventory --sources --fallbacks --out [--relocations]`. The THP overlay depends on one
-of these sizes. How to regenerate them from scratch is not written down.
+Exit code 1 is expected while unresolved symbols remain, with `unresolved.tsv`, `duplicates.txt`,
+`link-summary.json` and `fe10-rd-rev1.rsp`. Latest: 630 unresolved, 0 duplicates.
 
 ## 7. Bench
 
@@ -169,11 +200,8 @@ All take `--report`. Run those covering what you changed.
 - With a link: `check_native_proc_scripts --link-report <link> [--all]`.
 - With a save: `check_native_save_dolphin --clang --save <FE10_US.dat>`.
 
-## Gaps for a fresh clone
+## Remaining gaps for a fresh clone
 
-1. Fallback lot: depends on the private workshop and hand-patched copies.
-2. DOL label inventory and layouts: frozen files, no regeneration recipe.
-3. Aurora bridge: configure command, nod package and runtime DLL tree not recorded.
-4. Reference toolchain in `.tools/decomp-toolchains/`: no install procedure.
-5. Revision 0 `main.dol`: default path inside the old workshop.
-6. Only revision 1 code with a revision 0 disc image has been run; a revision 1 image is untried for data.
+1. Reference toolchain in `.tools/decomp-toolchains/`: no install procedure documented yet (needed for `public_retarget_run.py`).
+2. Revision 0 `main.dol`: default path inside the old workshop (only needed for `--revision 0`, pass `--dol`).
+3. Only revision 1 code with a revision 0 disc image has been run; a revision 1 image is untried for data.

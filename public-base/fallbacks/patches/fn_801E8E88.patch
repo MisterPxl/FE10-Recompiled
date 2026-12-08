@@ -1,0 +1,20 @@
+--- a/src/game/rI_801DD7D4/equiv/fn_801E8E88.cpp
++++ b/src/game/rI_801DD7D4/equiv/fn_801E8E88.cpp
+@@ -36,7 +36,7 @@
+     }
+ }
+ static inline void effX(Eff* m, int a8) { effB(m, a8); effD(m); }
+-class VO { public: virtual int v08(); virtual int v0C(int, int); };
++class VO { public: virtual int v08(); virtual int v0C(void *, int); };
+ struct SO { WF w; u8 p[0xc]; SB* a4c; u8 p50[0xc]; s16 a5c, a5e; };
+ static inline void setP(Eff* m, s16 x, s16 y) { m->ae = x; m->b0 = y; m->b2 = 0; }
+ static inline void sbInit(SB* o, s16 y, s16 w, s16 h, s16 x, s16 z) {
+@@ -75,7 +75,7 @@
+     s->w.ty = 0xc;
+     s->a5e = 0x1c;
+     s->a5c = 1;
+-    if (s->a4c != NULL) ((VO*)s)->v0C((int)s->a4c, 0);
++    if (s->a4c != NULL) ((VO*)s)->v0C(s->a4c, 0);
+     s->a4c = newB(s);
+     s->a4c->a50 = 1;
+     fn_801E2F40(s, s->a4c);

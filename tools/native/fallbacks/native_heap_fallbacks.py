@@ -19,7 +19,9 @@ import subprocess
 import sys
 
 ROOT: Path = Path(__file__).resolve().parents[3]
-TREE_HEAP: Path = ROOT / '.local/retarget/rd-rev1/src/game/rJ_800799AC/fn_80077F98.cpp'
+TREE: Path = ROOT / '.local/retarget/rd-rev1'
+HEAP_RELATIVE: Path = Path('src/game/rJ_800799AC/fn_80077F98.cpp')
+TREE_HEAP: Path = TREE / HEAP_RELATIVE
 NAME: str = 'fn_800787E4'
 INCLUDE: str = '#include "game/rJ_800799AC/types.h"\n'
 CONSOLE_START: str = 'struct Block {\n'
@@ -42,13 +44,13 @@ def native_layout(tree_heap: Path = TREE_HEAP) -> str:
     return layout
 
 
-def heap_fallback_source(source: str) -> str:
+def heap_fallback_source(source: str, tree: Path = TREE) -> str:
     if source.count(INCLUDE) != 1 or source.count(CONSOLE_START) != 1 or source.count(CONSOLE_END) != 1:
         raise ValueError(f'{NAME}: heap fallback edit no longer applies to the Block/Heap declarations')
     start: int = source.index(CONSOLE_START)
     end: int = source.index(CONSOLE_END) + len(CONSOLE_END)
     console: str = source[start:end]
-    result: str = (source[:start] + '#if TARGET_PC\n' + native_layout() + '#else\n' + console + '#endif\n'
+    result: str = (source[:start] + '#if TARGET_PC\n' + native_layout(tree / HEAP_RELATIVE) + '#else\n' + console + '#endif\n'
                    + source[end:])
     for console_lock, native_lock in LOCKS:
         body: int = result.index(f'void {NAME}(void) {{')
@@ -59,8 +61,8 @@ def heap_fallback_source(source: str) -> str:
     return result.replace(INCLUDE, f'{INCLUDE}#if TARGET_PC\n{MARKER}\n#endif\n', 1)
 
 
-def heap_fallback_sources() -> dict[str, Callable[[str], str]]:
-    return {NAME: heap_fallback_source}
+def heap_fallback_sources(tree: Path = TREE) -> dict[str, Callable[[str], str]]:
+    return {NAME: (lambda source, tree=tree: heap_fallback_source(source, tree))}
 
 
 def main() -> int:

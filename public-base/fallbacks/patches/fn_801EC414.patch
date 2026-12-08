@@ -1,0 +1,20 @@
+--- a/src/game/rI_801DD7D4/equiv/fn_801EC414.cpp
++++ b/src/game/rI_801DD7D4/equiv/fn_801EC414.cpp
+@@ -35,7 +35,7 @@
+     }
+ }
+ static inline void effX(Eff* m, int a8) { effB(m, a8); effD(m); }
+-class VO { public: virtual int v08(); virtual int v0C(int, int); };
++class VO { public: virtual int v08(); virtual int v0C(void *, int); };
+ struct SO { WF w; u8 p[0xc]; SB* a4c; };
+ static inline void setP(Eff* m, s16 x, s16 y) { m->ae = x; m->b0 = y; m->b2 = 0; }
+ static inline void sbInit(SB* o, s16 y, s16 w, s16 h, s16 x, s16 z) {
+@@ -70,7 +70,7 @@
+ static inline void setI(WF* w, s16 a, s16 b, s16 c, s16 d) { w->ix0 = a; w->iy0 = b; w->ix1 = c; w->iy1 = d; }
+ void fn_801EC414(SO* s) {
+     setI(&s->w, 4, 4, (s16)(s->w.x1 - s->w.x0) - 4, (s16)(s->w.y1 - s->w.y0) - 4);
+-    if (s->a4c != NULL) ((VO*)s)->v0C((int)s->a4c, 0);
++    if (s->a4c != NULL) ((VO*)s)->v0C(s->a4c, 0);
+     s->a4c = newB(s);
+     fn_801E2F40(s, s->a4c);
+ }

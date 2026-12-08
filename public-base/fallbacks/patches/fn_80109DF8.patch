@@ -1,0 +1,11 @@
+--- a/src/game/rP_80105B04/equiv/fn_80109DF8.cpp
++++ b/src/game/rP_80105B04/equiv/fn_80109DF8.cpp
+@@ -108,7 +108,7 @@
+         fn_801115A8(j + 0x32, Rd(q));
+ #if TARGET_PC
+         /* lbl_804CA4DC points into the DOL data (outside the window): pass the pointer */
+-        if (fl) fn_8011AEA0(j + 0x4C, lbl_804CA4DC, 0, 2);
++        if (fl) fn_8011AEA0(j + 0x4C, FE10_PTRINT(lbl_804CA4DC), 0, 2);
+ #else
+         if (fl) fn_8011AEA0(j + 0x4C, (u32)lbl_804CA4DC, 0, 2);
+ #endif

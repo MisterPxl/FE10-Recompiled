@@ -1,0 +1,11 @@
+--- a/src/game/rI_801DD7D4/equiv/fn_801E9CA8.cpp
++++ b/src/game/rI_801DD7D4/equiv/fn_801E9CA8.cpp
+@@ -53,7 +53,7 @@
+     fn_801E2204(o, &o->a6e, &o->a6e);
+     fn_8007E154();
+     fn_8007E720(-1.0f);
+-    fn_8007E74C(fn_801E2104, &o->a6a);
++    fn_8007E74C((void *)fn_801E2104, &o->a6a);
+     fn_8007E164();
+     rowH = o->a58;
+     x = o->tx;

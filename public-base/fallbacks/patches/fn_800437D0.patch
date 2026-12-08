@@ -1,0 +1,20 @@
+--- a/src/game/rT_80026898/equiv/fn_800437D0.cpp
++++ b/src/game/rT_80026898/equiv/fn_800437D0.cpp
+@@ -269,7 +269,7 @@
+     for (s = 0, o = 0; s < 0xB; s++, o += 0xC) {
+         switch (s) {
+         default:
+-            e = *(Unit**)(o + (int)lbl_804CB814);
++            e = *(Unit**)((u8*)lbl_804CB814 + o);
+             q = *(Unit**)((u8*)lbl_804CB814 + o + 4);
+             while (q) {
+                 p = *(Unit**)((u8*)q + 0xE4);
+@@ -277,7 +277,7 @@
+                 if (q == e) break;
+                 q = p;
+             }
+-            e = *(Unit**)(o + (int)lbl_804CB814);
++            e = *(Unit**)((u8*)lbl_804CB814 + o);
+             q = *(Unit**)((u8*)lbl_804CB814 + o + 4);
+             while (q) {
+                 p = *(Unit**)((u8*)q + 0xE4);

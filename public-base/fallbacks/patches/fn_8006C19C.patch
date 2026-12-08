@@ -1,0 +1,11 @@
+--- a/src/game/rO_80065D64/wip/fn_8006C19C.cpp
++++ b/src/game/rO_80065D64/wip/fn_8006C19C.cpp
+@@ -84,7 +84,7 @@
+     o24.vt = VT(0x370);
+     o38.p = sList;
+     o38.vt = VT(0x2dc);
+-    fn_8028BFD8(sEnt, fn_8006C2D0, 0, 8, 4);
++    fn_8028BFD8(sEnt, (void *)fn_8006C2D0, 0, 8, 4);
+     o88.vt = lbl_80383F28;
+     o98.vt = lbl_80383F28;
+     o88.p = sTab;

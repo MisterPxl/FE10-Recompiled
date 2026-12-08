@@ -1,0 +1,17 @@
+--- a/src/game/rF_8017F400/equiv/fn_801B05F8.cpp
++++ b/src/game/rF_8017F400/equiv/fn_801B05F8.cpp
+@@ -17,12 +17,14 @@
+     void* res; void* x4; void* x8; void* xC; void* x10; VWin* x14; PList* list; int x1C; int x20; int x24;
+ } LData;
+ extern void fn_80079210(void*);
++extern "C++" {
+ template <class L, class N> class Gd {
+ public:
+     L* list;
+     N* node;
+     ~Gd() { if (node != NULL) fn_80079210(node); }
+ };
++}
+ extern LData* lbl_804CB9BC;
+ extern void* lbl_804CB9B8;
+ extern char lbl_8036DCE0[];

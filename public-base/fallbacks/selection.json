@@ -1,0 +1,1328 @@
+[
+  {
+    "name": "fn_8000A838",
+    "origin": "public:equiv",
+    "path": "src/game/rA_800068A0/equiv/fn_8000A838.cpp"
+  },
+  {
+    "name": "fn_8000D228",
+    "origin": "local",
+    "path": "fn_8000D228.c"
+  },
+  {
+    "name": "fn_8000DD0C",
+    "origin": "local",
+    "path": "fn_8000DD0C.c"
+  },
+  {
+    "name": "fn_800161E0",
+    "origin": "public:equiv",
+    "path": "src/game/rA_800068A0/equiv/fn_800161E0.c"
+  },
+  {
+    "name": "fn_80017344",
+    "origin": "public:wip",
+    "path": "src/game/rA_800068A0/wip/fn_80017344_r20.c"
+  },
+  {
+    "name": "fn_8001BD34",
+    "origin": "local",
+    "path": "fn_8001BD34.cpp"
+  },
+  {
+    "name": "fn_8001F1D4",
+    "origin": "local",
+    "path": "fn_8001F1D4.c"
+  },
+  {
+    "name": "fn_80021EF8",
+    "origin": "public:wip",
+    "path": "src/game/rA_800068A0/wip/fn_80021EF8_r20.c"
+  },
+  {
+    "name": "fn_8002230C",
+    "origin": "public:wip",
+    "path": "src/game/rA_800068A0/wip/fn_8002230C_r20.c"
+  },
+  {
+    "name": "fn_800250B0",
+    "origin": "local",
+    "path": "fn_800250B0.c"
+  },
+  {
+    "name": "fn_8002AFBC",
+    "origin": "local",
+    "path": "fn_8002AFBC.c"
+  },
+  {
+    "name": "fn_8002DDD4",
+    "origin": "local",
+    "path": "fn_8002DDD4.c"
+  },
+  {
+    "name": "fn_80042D38",
+    "origin": "local",
+    "path": "fn_80042D38.cpp"
+  },
+  {
+    "name": "fn_800437D0",
+    "origin": "public:equiv",
+    "path": "src/game/rT_80026898/equiv/fn_800437D0.cpp",
+    "patch": "fn_800437D0.patch"
+  },
+  {
+    "name": "fn_8004564C",
+    "origin": "public:equiv",
+    "path": "src/game/rB_8002E1C4/equiv/fn_8004564C.cpp"
+  },
+  {
+    "name": "fn_8004B870",
+    "origin": "local",
+    "path": "fn_8004B870.c"
+  },
+  {
+    "name": "fn_8005260C",
+    "origin": "local",
+    "path": "fn_8005260C.c"
+  },
+  {
+    "name": "fn_80055A64",
+    "origin": "local",
+    "path": "fn_80055A64.c"
+  },
+  {
+    "name": "fn_8005840C",
+    "origin": "public:equiv",
+    "path": "src/game/rC2_8005259C/equiv/fn_800581F4.cpp"
+  },
+  {
+    "name": "fn_8006436C",
+    "origin": "public:equiv",
+    "path": "src/game/rC2_8005259C/equiv/fn_8006436C.cpp"
+  },
+  {
+    "name": "fn_80064AF4",
+    "origin": "public:equiv",
+    "path": "src/game/rC2_8005259C/equiv/fn_80064AF4.cpp"
+  },
+  {
+    "name": "fn_800650DC",
+    "origin": "public:equiv",
+    "path": "src/game/rC2_8005259C/equiv/fn_800650DC.cpp"
+  },
+  {
+    "name": "fn_80066C48",
+    "origin": "public:equiv",
+    "path": "src/game/rO_80065D64/equiv/fn_80066C48.cpp"
+  },
+  {
+    "name": "fn_8006758C",
+    "origin": "public:equiv",
+    "path": "src/game/rO_80065D64/equiv/fn_8006758C.cpp"
+  },
+  {
+    "name": "fn_80068638",
+    "origin": "public:equiv",
+    "path": "src/game/rO_80065D64/equiv/fn_80068638.cpp"
+  },
+  {
+    "name": "fn_80069428",
+    "origin": "public:equiv",
+    "path": "src/game/rO_80065D64/equiv/fn_80069428.cpp"
+  },
+  {
+    "name": "fn_8006C19C",
+    "origin": "public:wip",
+    "path": "src/game/rO_80065D64/wip/fn_8006C19C.cpp",
+    "patch": "fn_8006C19C.patch"
+  },
+  {
+    "name": "fn_8006D380",
+    "origin": "public:equiv",
+    "path": "src/game/rO_80065D64/equiv/fn_8006D380.cpp"
+  },
+  {
+    "name": "fn_8006D790",
+    "origin": "public:equiv",
+    "path": "src/game/rO_80065D64/equiv/fn_8006D790.cpp"
+  },
+  {
+    "name": "fn_800769D0",
+    "origin": "public:equiv",
+    "path": "src/game/rO_80065D64/equiv/fn_800769D0.cpp"
+  },
+  {
+    "name": "fn_800776F8",
+    "origin": "public:equiv",
+    "path": "src/game/rO_80065D64/equiv/fn_800776F8.cpp"
+  },
+  {
+    "name": "fn_80077A58",
+    "origin": "public:equiv",
+    "path": "src/game/rJ_800799AC/equiv/fn_80077A58.cpp",
+    "patch": "fn_80077A58.patch"
+  },
+  {
+    "name": "fn_800787E4",
+    "origin": "public:equiv",
+    "path": "src/game/rJ_800799AC/equiv/fn_800787E4.cpp"
+  },
+  {
+    "name": "fn_8007A1CC",
+    "origin": "public:equiv",
+    "path": "src/game/rJ_800799AC/equiv/fn_8007A1CC.cpp"
+  },
+  {
+    "name": "fn_8008D414",
+    "origin": "public:equiv",
+    "path": "src/game/rJ_800799AC/equiv/fn_8008D414.cpp"
+  },
+  {
+    "name": "fn_8008D75C",
+    "origin": "local",
+    "path": "fn_8008D75C.c"
+  },
+  {
+    "name": "fn_800A75E8",
+    "origin": "public:equiv",
+    "path": "src/game/rG_800A3D88/equiv/fn_800A75E8.cpp"
+  },
+  {
+    "name": "fn_800AC664",
+    "origin": "public:wip",
+    "path": "src/game/rG_800A3D88/wip/fn_800AC664.cpp"
+  },
+  {
+    "name": "fn_800AF584",
+    "origin": "local",
+    "path": "fn_800AF584.cpp"
+  },
+  {
+    "name": "fn_800B1120",
+    "origin": "public:wip",
+    "path": "src/game/rG_800A3D88/wip/fn_800B1120.cpp",
+    "patch": "fn_800B1120.patch"
+  },
+  {
+    "name": "fn_800B8BC4",
+    "origin": "public:wip",
+    "path": "src/game/rG_800A3D88/wip/fn_800B8BC4.cpp"
+  },
+  {
+    "name": "fn_800BBE94",
+    "origin": "public:wip",
+    "path": "src/game/rG_800A3D88/wip/fn_800BBE94.cpp"
+  },
+  {
+    "name": "fn_800CB69C",
+    "origin": "local",
+    "path": "fn_800CB69C.c"
+  },
+  {
+    "name": "fn_800D0BFC",
+    "origin": "public:equiv",
+    "path": "src/game/rK_800CF8BC/equiv/fn_800D0BFC.cpp"
+  },
+  {
+    "name": "fn_800D363C",
+    "origin": "local",
+    "path": "fn_800D363C.cpp"
+  },
+  {
+    "name": "fn_800D5DC4",
+    "origin": "public:equiv",
+    "path": "src/game/rK_800CF8BC/equiv/fn_800D5DC4.cpp"
+  },
+  {
+    "name": "fn_800D6D10",
+    "origin": "local",
+    "path": "fn_800D6D10.c"
+  },
+  {
+    "name": "fn_800DA1FC",
+    "origin": "public:equiv",
+    "path": "src/game/rK_800CF8BC/equiv/fn_800DA1FC.cpp"
+  },
+  {
+    "name": "fn_800DE044",
+    "origin": "public:equiv",
+    "path": "src/game/rK_800CF8BC/equiv/fn_800DE044.cpp"
+  },
+  {
+    "name": "fn_800DE1B8",
+    "origin": "public:equiv",
+    "path": "src/game/rK_800CF8BC/equiv/fn_800DE1B8.cpp"
+  },
+  {
+    "name": "fn_800DFD3C",
+    "origin": "public:wip",
+    "path": "src/game/rK_800CF8BC/wip/fn_800DFD3C.cpp"
+  },
+  {
+    "name": "fn_800EB048",
+    "origin": "local",
+    "path": "fn_800EB048.c"
+  },
+  {
+    "name": "fn_800F199C",
+    "origin": "public:wip",
+    "path": "src/game/rE_800E5DE4/wip/fn_800F199C.cpp"
+  },
+  {
+    "name": "fn_800F6AEC",
+    "origin": "public:equiv",
+    "path": "src/game/rE_800E5DE4/equiv/fn_800F6AEC.cpp"
+  },
+  {
+    "name": "fn_800F98E4",
+    "origin": "local",
+    "path": "fn_800F98E4.c"
+  },
+  {
+    "name": "fn_800FA264",
+    "origin": "public:wip",
+    "path": "src/game/rE_800E5DE4/wip/fn_800FA264.cpp"
+  },
+  {
+    "name": "fn_800FA590",
+    "origin": "local",
+    "path": "fn_800FA590.c"
+  },
+  {
+    "name": "fn_800FAE08",
+    "origin": "local",
+    "path": "fn_800FAE08.c"
+  },
+  {
+    "name": "fn_800FBC90",
+    "origin": "local",
+    "path": "fn_800FBC90.cpp"
+  },
+  {
+    "name": "fn_800FC09C",
+    "origin": "local",
+    "path": "fn_800FC09C.c"
+  },
+  {
+    "name": "fn_800FC5AC",
+    "origin": "local",
+    "path": "fn_800FC5AC.c"
+  },
+  {
+    "name": "fn_800FF170",
+    "origin": "local",
+    "path": "fn_800FF170.c"
+  },
+  {
+    "name": "fn_80105BBC",
+    "origin": "public:equiv",
+    "path": "src/game/rP_80105B04/equiv/fn_80105BBC.cpp"
+  },
+  {
+    "name": "fn_801062C0",
+    "origin": "local",
+    "path": "fn_801062C0.c"
+  },
+  {
+    "name": "fn_80107DC4",
+    "origin": "public:wip",
+    "path": "src/game/rP_80105B04/wip/fn_80107DC4_r21.cpp"
+  },
+  {
+    "name": "fn_8010830C",
+    "origin": "local",
+    "path": "fn_8010830C.cpp"
+  },
+  {
+    "name": "fn_801095FC",
+    "origin": "public:equiv",
+    "path": "src/game/rP_80105B04/equiv/fn_801095FC.cpp"
+  },
+  {
+    "name": "fn_80109DF8",
+    "origin": "public:equiv",
+    "path": "src/game/rP_80105B04/equiv/fn_80109DF8.cpp",
+    "patch": "fn_80109DF8.patch"
+  },
+  {
+    "name": "fn_80112364",
+    "origin": "local",
+    "path": "fn_80112364.c"
+  },
+  {
+    "name": "fn_80112CD4",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_80112CD4.cpp"
+  },
+  {
+    "name": "fn_80114D00",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_80114D00.cpp"
+  },
+  {
+    "name": "fn_80116294",
+    "origin": "local",
+    "path": "fn_80116294.cpp"
+  },
+  {
+    "name": "fn_80116680",
+    "origin": "local",
+    "path": "fn_80116680.c"
+  },
+  {
+    "name": "fn_80116DB8",
+    "origin": "local",
+    "path": "fn_80116DB8.c"
+  },
+  {
+    "name": "fn_80117A84",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_80117A84.cpp"
+  },
+  {
+    "name": "fn_801197F4",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_801197F4.cpp"
+  },
+  {
+    "name": "fn_8011A36C",
+    "origin": "local",
+    "path": "fn_8011A36C.c"
+  },
+  {
+    "name": "fn_8011C330",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_8011C330.cpp"
+  },
+  {
+    "name": "fn_8011CDC0",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_8011CDC0.cpp"
+  },
+  {
+    "name": "fn_8011E864",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_8011E864.cpp"
+  },
+  {
+    "name": "fn_8011F70C",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_8011F70C.cpp"
+  },
+  {
+    "name": "fn_8011F9C4",
+    "origin": "local",
+    "path": "fn_8011F9C4.c"
+  },
+  {
+    "name": "fn_8011FFD0",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_8011FFD0.cpp"
+  },
+  {
+    "name": "fn_8012152C",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_8012152C.cpp"
+  },
+  {
+    "name": "fn_80128FFC",
+    "origin": "local",
+    "path": "fn_80128FFC.c"
+  },
+  {
+    "name": "fn_8012EDA0",
+    "origin": "local",
+    "path": "fn_8012EDA0.c"
+  },
+  {
+    "name": "fn_8012EEFC",
+    "origin": "local",
+    "path": "fn_8012EEFC.c"
+  },
+  {
+    "name": "fn_8012FA44",
+    "origin": "local",
+    "path": "fn_8012FA44.cpp"
+  },
+  {
+    "name": "fn_80131DE4",
+    "origin": "public:equiv",
+    "path": "src/game/rH_80112B48/equiv/fn_80131DE4.cpp"
+  },
+  {
+    "name": "fn_80134814",
+    "origin": "local",
+    "path": "fn_80134814.cpp"
+  },
+  {
+    "name": "fn_80135C44",
+    "origin": "public:equiv",
+    "path": "src/game/rL_80133EB4/equiv/fn_80135C44.cpp"
+  },
+  {
+    "name": "fn_80136E74",
+    "origin": "public:equiv",
+    "path": "src/game/rL_80133EB4/equiv/fn_80136E74.cpp"
+  },
+  {
+    "name": "fn_80138000",
+    "origin": "public:equiv",
+    "path": "src/game/rL_80133EB4/equiv/fn_80138000.cpp"
+  },
+  {
+    "name": "fn_80138FF8",
+    "origin": "public:equiv",
+    "path": "src/game/rL_80133EB4/equiv/fn_80138FF8.cpp"
+  },
+  {
+    "name": "fn_80139A7C",
+    "origin": "local",
+    "path": "fn_80139A7C.cpp"
+  },
+  {
+    "name": "fn_8013E77C",
+    "origin": "public:equiv",
+    "path": "src/game/rL_80133EB4/equiv/fn_8013E77C.cpp"
+  },
+  {
+    "name": "fn_8013EED0",
+    "origin": "public:equiv",
+    "path": "src/game/rL_80133EB4/equiv/fn_8013EED0.cpp"
+  },
+  {
+    "name": "fn_80141334",
+    "origin": "public:equiv",
+    "path": "src/game/rL_80133EB4/equiv/fn_80141334.cpp",
+    "patch": "fn_80141334.patch"
+  },
+  {
+    "name": "fn_80141650",
+    "origin": "public:equiv",
+    "path": "src/game/rL_80133EB4/equiv/fn_80141650.cpp"
+  },
+  {
+    "name": "fn_801420B0",
+    "origin": "public:equiv",
+    "path": "src/game/rL_80133EB4/equiv/fn_801420B0.cpp"
+  },
+  {
+    "name": "fn_80143908",
+    "origin": "local",
+    "path": "fn_80143908.c"
+  },
+  {
+    "name": "fn_80144324",
+    "origin": "public:wip",
+    "path": "src/game/rL_80133EB4/wip/r22/fn_80144324.cpp"
+  },
+  {
+    "name": "fn_80145980",
+    "origin": "public:equiv",
+    "path": "src/game/rL_80133EB4/equiv/fn_80145980.cpp"
+  },
+  {
+    "name": "fn_801478F4",
+    "origin": "local",
+    "path": "fn_801478F4.c"
+  },
+  {
+    "name": "fn_8014D808",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_8014D808.cpp"
+  },
+  {
+    "name": "fn_8014D9FC",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_8014D9FC.cpp"
+  },
+  {
+    "name": "fn_801507EC",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_801507EC.cpp"
+  },
+  {
+    "name": "fn_80150F0C",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_80150F0C.cpp",
+    "patch": "fn_80150F0C.patch"
+  },
+  {
+    "name": "fn_8015804C",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_8015804C.cpp"
+  },
+  {
+    "name": "fn_80158354",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_80158354.cpp"
+  },
+  {
+    "name": "fn_801586C8",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_801586C8.cpp"
+  },
+  {
+    "name": "fn_8015897C",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_8015897C.cpp"
+  },
+  {
+    "name": "fn_801596C0",
+    "origin": "local",
+    "path": "fn_801596C0.cpp"
+  },
+  {
+    "name": "fn_8015B1C4",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_8015B1C4.cpp"
+  },
+  {
+    "name": "fn_8015CC24",
+    "origin": "public:wip",
+    "path": "src/game/rM_8014C9F8/wip/fn_8015CC24_r20.cpp"
+  },
+  {
+    "name": "fn_8015D59C",
+    "origin": "public:wip",
+    "path": "src/game/rM_8014C9F8/wip/fn_8015D59C_r20.cpp"
+  },
+  {
+    "name": "fn_8015DC64",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_8015DC64.cpp"
+  },
+  {
+    "name": "fn_8015FCAC",
+    "origin": "local",
+    "path": "fn_8015FCAC.c"
+  },
+  {
+    "name": "fn_801626D4",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_801626D4.cpp"
+  },
+  {
+    "name": "fn_8016281C",
+    "origin": "public:wip",
+    "path": "src/game/rM_8014C9F8/wip/fn_8016281C_r20.cpp"
+  },
+  {
+    "name": "fn_801629B4",
+    "origin": "public:wip",
+    "path": "src/game/rM_8014C9F8/wip/fn_801629B4_r20.cpp"
+  },
+  {
+    "name": "fn_80162B54",
+    "origin": "public:equiv",
+    "path": "src/game/rM_8014C9F8/equiv/fn_80162B54.cpp"
+  },
+  {
+    "name": "fn_80163C8C",
+    "origin": "local",
+    "path": "fn_80163C8C.cpp"
+  },
+  {
+    "name": "fn_80164330",
+    "origin": "public:equiv",
+    "path": "src/game/rQ_80163178/equiv/fn_80164330.cpp"
+  },
+  {
+    "name": "fn_80166720",
+    "origin": "local",
+    "path": "fn_80166720.c"
+  },
+  {
+    "name": "fn_80167704",
+    "origin": "public:equiv",
+    "path": "src/game/rQ_80163178/equiv/fn_80167704.cpp"
+  },
+  {
+    "name": "fn_80168BF0",
+    "origin": "public:equiv",
+    "path": "src/game/rQ_80163178/equiv/fn_80168BF0.cpp"
+  },
+  {
+    "name": "fn_8016B3F4",
+    "origin": "public:equiv",
+    "path": "src/game/rQ_80163178/equiv/fn_8016B3F4.cpp"
+  },
+  {
+    "name": "fn_8016B90C",
+    "origin": "public:equiv",
+    "path": "src/game/rQ_80163178/equiv/fn_8016B90C.cpp"
+  },
+  {
+    "name": "fn_8016FEE8",
+    "origin": "local",
+    "path": "fn_8016FEE8.cpp"
+  },
+  {
+    "name": "fn_80171494",
+    "origin": "local",
+    "path": "fn_80171494.cpp"
+  },
+  {
+    "name": "fn_8017450C",
+    "origin": "local",
+    "path": "fn_8017450C.cpp"
+  },
+  {
+    "name": "fn_80174CAC",
+    "origin": "public:wip",
+    "path": "src/game/rQ_80163178/wip/fn_80174CAC.cpp"
+  },
+  {
+    "name": "fn_8017C40C",
+    "origin": "local",
+    "path": "fn_8017C40C.c"
+  },
+  {
+    "name": "fn_8017D428",
+    "origin": "local",
+    "path": "fn_8017D428.c"
+  },
+  {
+    "name": "fn_8017E470",
+    "origin": "public:equiv",
+    "path": "src/game/rR_80175E5C/equiv/fn_8017E470.cpp"
+  },
+  {
+    "name": "fn_8017F4C8",
+    "origin": "local",
+    "path": "fn_8017F4C8.c"
+  },
+  {
+    "name": "fn_801805E0",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801805E0.c"
+  },
+  {
+    "name": "fn_80181470",
+    "origin": "public:wip",
+    "path": "src/game/rF_8017F400/wip/fn_80181470.cpp"
+  },
+  {
+    "name": "fn_80182B48",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_80182B48.cpp"
+  },
+  {
+    "name": "fn_80182D24",
+    "origin": "local",
+    "path": "fn_80182D24.c"
+  },
+  {
+    "name": "fn_8018524C",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_8018524C.cpp"
+  },
+  {
+    "name": "fn_801875CC",
+    "origin": "public:wip",
+    "path": "src/game/rF_8017F400/wip/fn_801875CC.cpp"
+  },
+  {
+    "name": "fn_8018E6B0",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_8018E6B0.cpp"
+  },
+  {
+    "name": "fn_801951BC",
+    "origin": "public:wip",
+    "path": "src/game/rF_8017F400/wip/fn_801951BC_r13.cpp"
+  },
+  {
+    "name": "fn_8019555C",
+    "origin": "public:wip",
+    "path": "src/game/rF_8017F400/wip/fn_8019555C.cpp"
+  },
+  {
+    "name": "fn_8019AEA8",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_8019AEA8.cpp"
+  },
+  {
+    "name": "fn_8019FFE4",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_8019FFE4.cpp"
+  },
+  {
+    "name": "fn_801A2588",
+    "origin": "public:wip",
+    "path": "src/game/rF_8017F400/wip/fn_801A2588.cpp"
+  },
+  {
+    "name": "fn_801A32BC",
+    "origin": "local",
+    "path": "fn_801A32BC.cpp"
+  },
+  {
+    "name": "fn_801A8E20",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801A8E20.cpp"
+  },
+  {
+    "name": "fn_801AC084",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801AC084.cpp"
+  },
+  {
+    "name": "fn_801B05F8",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801B05F8.cpp",
+    "patch": "fn_801B05F8.patch"
+  },
+  {
+    "name": "fn_801B09D0",
+    "origin": "local",
+    "path": "fn_801B09D0.c"
+  },
+  {
+    "name": "fn_801B0B58",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801B0B58.cpp"
+  },
+  {
+    "name": "fn_801B2150",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801B2150.cpp"
+  },
+  {
+    "name": "fn_801B7004",
+    "origin": "local",
+    "path": "fn_801B7004.cpp"
+  },
+  {
+    "name": "fn_801BD420",
+    "origin": "public:wip",
+    "path": "src/game/rF_8017F400/wip/fn_801BD420_r20.cpp",
+    "patch": "fn_801BD420.patch"
+  },
+  {
+    "name": "fn_801C0638",
+    "origin": "local",
+    "path": "fn_801C0638.cpp"
+  },
+  {
+    "name": "fn_801C336C",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801C336C.cpp"
+  },
+  {
+    "name": "fn_801C3AB4",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801C3AB4.cpp",
+    "patch": "fn_801C3AB4.patch"
+  },
+  {
+    "name": "fn_801C4F0C",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801C4F0C.cpp"
+  },
+  {
+    "name": "fn_801C7110",
+    "origin": "local",
+    "path": "fn_801C7110.c"
+  },
+  {
+    "name": "fn_801CC5CC",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801CC5CC.cpp"
+  },
+  {
+    "name": "fn_801CD05C",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801CD05C.cpp"
+  },
+  {
+    "name": "fn_801CE2F4",
+    "origin": "local",
+    "path": "fn_801CE2F4.c"
+  },
+  {
+    "name": "fn_801CEC98",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801CEC98.cpp",
+    "patch": "fn_801CEC98.patch"
+  },
+  {
+    "name": "fn_801D65EC",
+    "origin": "public:equiv",
+    "path": "src/game/rF_8017F400/equiv/fn_801D65EC.cpp"
+  },
+  {
+    "name": "fn_801D820C",
+    "origin": "local",
+    "path": "fn_801D820C.c"
+  },
+  {
+    "name": "fn_801E1894",
+    "origin": "local",
+    "path": "fn_801E1894.cpp"
+  },
+  {
+    "name": "fn_801E2F40",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801E2F40.cpp"
+  },
+  {
+    "name": "fn_801E7E1C",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801E7E1C.cpp",
+    "patch": "fn_801E7E1C.patch"
+  },
+  {
+    "name": "fn_801E8A84",
+    "origin": "local",
+    "path": "fn_801E8A84.cpp"
+  },
+  {
+    "name": "fn_801E8E88",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801E8E88.cpp",
+    "patch": "fn_801E8E88.patch"
+  },
+  {
+    "name": "fn_801E941C",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801E941C.cpp",
+    "patch": "fn_801E941C.patch"
+  },
+  {
+    "name": "fn_801E9CA8",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801E9CA8.cpp",
+    "patch": "fn_801E9CA8.patch"
+  },
+  {
+    "name": "fn_801EA17C",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r15a/fn_801EA17C.cpp"
+  },
+  {
+    "name": "fn_801EA5E4",
+    "origin": "local",
+    "path": "fn_801EA5E4.cpp"
+  },
+  {
+    "name": "fn_801EB490",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801EB490.cpp",
+    "patch": "fn_801EB490.patch"
+  },
+  {
+    "name": "fn_801EBF00",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801EBF00.cpp",
+    "patch": "fn_801EBF00.patch"
+  },
+  {
+    "name": "fn_801EC414",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801EC414.cpp",
+    "patch": "fn_801EC414.patch"
+  },
+  {
+    "name": "fn_801EC928",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801EC928.cpp",
+    "patch": "fn_801EC928.patch"
+  },
+  {
+    "name": "fn_801F2954",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r20/fn_801F2954.cpp",
+    "patch": "fn_801F2954.patch"
+  },
+  {
+    "name": "fn_801F3D28",
+    "origin": "local",
+    "path": "fn_801F3D28.cpp"
+  },
+  {
+    "name": "fn_801F43E0",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r20/fn_801F43E0.cpp"
+  },
+  {
+    "name": "fn_801F4850",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r20/fn_801F4850.cpp",
+    "patch": "fn_801F4850.patch"
+  },
+  {
+    "name": "fn_801F6C54",
+    "origin": "local",
+    "path": "fn_801F6C54.cpp"
+  },
+  {
+    "name": "fn_801F8798",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801F8798.cpp"
+  },
+  {
+    "name": "fn_801F9030",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r20/fn_801F9030.cpp",
+    "patch": "fn_801F9030.patch"
+  },
+  {
+    "name": "fn_801FA9BC",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r20/fn_801FA9BC.cpp"
+  },
+  {
+    "name": "fn_801FE108",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_801FE108.cpp",
+    "patch": "fn_801FE108.patch"
+  },
+  {
+    "name": "fn_801FEA10",
+    "origin": "local",
+    "path": "fn_801FEA10.cpp"
+  },
+  {
+    "name": "fn_802007E4",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_802007E4.cpp"
+  },
+  {
+    "name": "fn_80200B18",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_80200B18.cpp"
+  },
+  {
+    "name": "fn_80202344",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r20/fn_80202344.cpp",
+    "patch": "fn_80202344.patch"
+  },
+  {
+    "name": "fn_802038BC",
+    "origin": "local",
+    "path": "fn_802038BC.cpp"
+  },
+  {
+    "name": "fn_80204A08",
+    "origin": "local",
+    "path": "fn_80204A08.cpp"
+  },
+  {
+    "name": "fn_80204EB4",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_80204EB4.cpp"
+  },
+  {
+    "name": "fn_80206310",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r20/fn_80206310.cpp",
+    "patch": "fn_80206310.patch"
+  },
+  {
+    "name": "fn_8020B8C8",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r20/fn_8020B8C8.cpp",
+    "patch": "fn_8020B8C8.patch"
+  },
+  {
+    "name": "fn_802133F8",
+    "origin": "local",
+    "path": "fn_802133F8.cpp"
+  },
+  {
+    "name": "fn_802173C0",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_802173C0.cpp"
+  },
+  {
+    "name": "fn_8021BB04",
+    "origin": "local",
+    "path": "fn_8021BB04.cpp"
+  },
+  {
+    "name": "fn_8021C31C",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_8021C31C.cpp"
+  },
+  {
+    "name": "fn_8021CF08",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_8021CF08.cpp"
+  },
+  {
+    "name": "fn_8021F0E0",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r13b/fn_8021F0E0.cpp"
+  },
+  {
+    "name": "fn_8022130C",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_8022130C.cpp",
+    "patch": "fn_8022130C.patch"
+  },
+  {
+    "name": "fn_80222E34",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_80222E34.cpp",
+    "patch": "fn_80222E34.patch"
+  },
+  {
+    "name": "fn_8022333C",
+    "origin": "local",
+    "path": "fn_8022333C.cpp"
+  },
+  {
+    "name": "fn_80224CCC",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_80224CCC.cpp"
+  },
+  {
+    "name": "fn_80225650",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_80225650.cpp",
+    "patch": "fn_80225650.patch"
+  },
+  {
+    "name": "fn_80227DFC",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r15b/fn_80227DFC.cpp"
+  },
+  {
+    "name": "fn_802286A4",
+    "origin": "local",
+    "path": "fn_802286A4.cpp"
+  },
+  {
+    "name": "fn_8022BE9C",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r13b/fn_8022BE9C.cpp"
+  },
+  {
+    "name": "fn_8022C080",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_8022C080.cpp"
+  },
+  {
+    "name": "fn_8022C384",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_8022C384.cpp"
+  },
+  {
+    "name": "fn_8022FD08",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_8022FD08.cpp",
+    "patch": "fn_8022FD08.patch"
+  },
+  {
+    "name": "fn_80236384",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_80236384.cpp"
+  },
+  {
+    "name": "fn_80236A5C",
+    "origin": "local",
+    "path": "fn_80236A5C.c"
+  },
+  {
+    "name": "fn_802384F0",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_802384F0.cpp",
+    "patch": "fn_802384F0.patch"
+  },
+  {
+    "name": "fn_80238FB8",
+    "origin": "local",
+    "path": "fn_80238FB8.c"
+  },
+  {
+    "name": "fn_8023BB70",
+    "origin": "public:wip",
+    "path": "src/game/rI_801DD7D4/wip/r16i/fn_8023BB70.cpp",
+    "patch": "fn_8023BB70.patch"
+  },
+  {
+    "name": "fn_8023CD24",
+    "origin": "local",
+    "path": "fn_8023CD24.c"
+  },
+  {
+    "name": "fn_8023DC38",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_8023DC38.cpp"
+  },
+  {
+    "name": "fn_8023DCC0",
+    "origin": "public:equiv",
+    "path": "src/game/rI_801DD7D4/equiv/fn_8023DCC0.cpp"
+  },
+  {
+    "name": "fn_8023E264",
+    "origin": "local",
+    "path": "fn_8023E264.cpp"
+  },
+  {
+    "name": "fn_8023E8EC",
+    "origin": "local",
+    "path": "fn_8023E8EC.cpp"
+  },
+  {
+    "name": "fn_8024044C",
+    "origin": "public:wip",
+    "path": "src/game/rS_8023FD30/wip/fn_8024044C.cpp"
+  },
+  {
+    "name": "fn_80240CD8",
+    "origin": "public:wip",
+    "path": "src/game/rS_8023FD30/wip/fn_80240CD8.cpp"
+  },
+  {
+    "name": "fn_802414C4",
+    "origin": "public:equiv",
+    "path": "src/game/rS_8023FD30/equiv/fn_802414C4.cpp"
+  },
+  {
+    "name": "fn_80241BF0",
+    "origin": "public:equiv",
+    "path": "src/game/rS_8023FD30/equiv/fn_80241BF0.cpp"
+  },
+  {
+    "name": "fn_80246E68",
+    "origin": "public:wip",
+    "path": "src/game/rS_8023FD30/wip/fn_80246E68.cpp"
+  },
+  {
+    "name": "fn_8024A410",
+    "origin": "local",
+    "path": "fn_8024A410.cpp"
+  },
+  {
+    "name": "fn_8024C57C",
+    "origin": "public:wip",
+    "path": "src/game/rS_8023FD30/wip/r22/fn_8024C57C.cpp"
+  },
+  {
+    "name": "fn_8024CCF8",
+    "origin": "public:equiv",
+    "path": "src/game/rS_8023FD30/equiv/fn_8024CCF8.cpp"
+  },
+  {
+    "name": "fn_80258C70",
+    "origin": "local",
+    "path": "fn_80258C70.c"
+  },
+  {
+    "name": "fn_80260140",
+    "origin": "public:wip",
+    "path": "src/game/rN_8025EEF0/wip/fn_80260140.cpp"
+  },
+  {
+    "name": "fn_80260E58",
+    "origin": "local",
+    "path": "fn_80260E58.cpp"
+  },
+  {
+    "name": "fn_80261728",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_80261728.cpp"
+  },
+  {
+    "name": "fn_80264034",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_80264204.cpp"
+  },
+  {
+    "name": "fn_80264204",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_80264204.cpp"
+  },
+  {
+    "name": "fn_80266024",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_80266024.cpp"
+  },
+  {
+    "name": "fn_802662EC",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_802662EC.cpp"
+  },
+  {
+    "name": "fn_8026D0F8",
+    "origin": "local",
+    "path": "fn_8026D0F8.cpp"
+  },
+  {
+    "name": "fn_8026D73C",
+    "origin": "local",
+    "path": "fn_8026D73C.cpp"
+  },
+  {
+    "name": "fn_8026E9DC",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_8026E9DC.cpp"
+  },
+  {
+    "name": "fn_80270348",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_80270348.cpp"
+  },
+  {
+    "name": "fn_80275FD4",
+    "origin": "public:wip",
+    "path": "src/game/rN_8025EEF0/wip/fn_80275FD4.cpp",
+    "patch": "fn_80275FD4.patch"
+  },
+  {
+    "name": "fn_80277E10",
+    "origin": "local",
+    "path": "fn_80277E10.cpp"
+  },
+  {
+    "name": "fn_8027970C",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_8027970C.cpp",
+    "patch": "fn_8027970C.patch"
+  },
+  {
+    "name": "fn_8027ECA4",
+    "origin": "local",
+    "path": "fn_8027ECA4.cpp"
+  },
+  {
+    "name": "fn_802811E8",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_802811E8.cpp",
+    "patch": "fn_802811E8.patch"
+  },
+  {
+    "name": "fn_802818FC",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_802818FC.cpp",
+    "patch": "fn_802818FC.patch"
+  },
+  {
+    "name": "fn_802828B4",
+    "origin": "public:equiv",
+    "path": "src/game/rN_8025EEF0/equiv/fn_802828B4.cpp"
+  },
+  {
+    "name": "fn_80282FF4",
+    "origin": "local",
+    "path": "fn_80282FF4.cpp"
+  },
+  {
+    "name": "fn_8028530C",
+    "origin": "local",
+    "path": "fn_8028530C.c"
+  },
+  {
+    "name": "fn_80287358",
+    "origin": "public:wip",
+    "path": "src/game/rN_8025EEF0/wip/fn_80287358.cpp"
+  },
+  {
+    "name": "main",
+    "origin": "public:wip",
+    "path": "src/game/rA_800068A0/wip/fn_800227D4.cpp"
+  }
+]
