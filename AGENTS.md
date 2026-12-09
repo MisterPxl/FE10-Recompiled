@@ -106,4 +106,10 @@ These references guide the technical evaluation. They prove neither shared resou
 - Before reusing code from another port, check its licence and whether it is compatible with public release. Code under GPLv3 (WiiCompiled, Nebula) would impose that licence on the port.
 - Do not treat a technical hypothesis or a tool mentioned in conversation as a final decision.
 
+### Runtime debugging & token budget
+
+- **Cap at 1–2 distinct crashes per session.** When advancing past a cutscene, menu, or runtime blocker, fix and verify at most 1–2 root causes, then stop and provide a concise handoff summary (fixed root causes, files touched, verification state, and next faulting symbol/stack top) so the next crash starts in a fresh session.
+- **Keep context lean.** Filter build/crash logs to the actual error and top stack frames; read only targeted line ranges instead of full overlays or large decompiled files.
+- **Use the `native-crash-fix` skill** (`.claude/skills/native-crash-fix/SKILL.md` / `.agents/skills/native-crash-fix/SKILL.md`) for the known FE10 crash-class map before exploring `tools/native/` broadly.
+
 `README.md` describes the tooling and the state of the repository; this file sets the project's direction. Later explicit instructions from the user take precedence over these guidelines.

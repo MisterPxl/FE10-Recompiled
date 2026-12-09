@@ -1,0 +1,20 @@
+---
+description: Cap runtime crash-debugging chains to 1-2 root causes per session to prevent context bloat and excessive token usage
+alwaysApply: true
+---
+
+# Native Debug & Token Budget Rules
+
+When investigating runtime crashes, progression blockers, or new game screens in the native PC port:
+
+1. **Cap at 1–2 root causes per session**: Fix and verify at most **1 to 2 distinct crashes** in one conversation. If execution advances and hits a new downstream crash, **stop** instead of chaining fixes.
+2. **Emit a compact handoff when stopping**:
+   - Fixed root cause(s) and modified files
+   - Verification result (what now works / how far execution gets)
+   - Next blocker: exact faulting address/symbol, top 3–5 stack frames, and 1-line hypothesis
+   - Prompt the user to commit and open a fresh session for the next crash.
+3. **Never dump full logs or full files**:
+   - Filter build, link, and debugger output to the actual error and top stack frames.
+   - Use targeted searches (`Grep`) and read only the relevant function/line range instead of whole overlays or large decompiled `.cpp` files.
+4. **One fix, one verification**: Do not stack speculative patches for multiple crashes before rebuilding and confirming the first fix.
+5. **Reuse known FE10 porting patterns**: Follow the `native-crash-fix` skill (`.claude/skills/native-crash-fix/SKILL.md`) before exploring `tools/native/` from scratch.
