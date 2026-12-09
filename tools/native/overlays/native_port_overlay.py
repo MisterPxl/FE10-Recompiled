@@ -14,6 +14,7 @@ from native_compat_overlay import compat_edits
 from native_auto_result_types_overlay import auto_result_types_edits
 from native_battle_animation_overlay import battle_animation_edits
 from native_bitfield_exceptions_overlay import bitfield_exception_edits
+from native_bitfield_overlay import bitfield_edits
 from native_battle_scene_overlay import battle_scene_edits
 from native_battle_terrain_overlay import battle_terrain_edits
 from native_call_overlay import call_edits
@@ -44,6 +45,7 @@ from native_menu_storage_overlay import menu_storage_edits
 from native_movie_caption_overlay import movie_caption_edits
 from native_unit_slot_overlay import unit_slot_edits
 from native_misc_tail_types_overlay import misc_tail_types_edits
+from native_odr_overlay import odr_edits
 from native_pad_overlay import pad_edits
 from native_clock_overlay import bus_clock_edits
 from native_math_overlay import math_edits, return_width_edits
@@ -94,7 +96,11 @@ WII_CHECK = (
 NATIVE_CHECK = '#define IsValidPtr(p) fe10_native_memory_contains(FE10_PTRINT(p))'
 
 
-def native_pointer_sources(tree: Path) -> dict[Path, str]:
+def native_pointer_sources(
+    tree: Path,
+    clang: Path | None = None,
+    workers: int | None = None,
+) -> dict[Path, str]:
     game = Path('src/game')
     edits: dict[Path, str] = {}
 
@@ -393,16 +399,22 @@ def native_pointer_sources(tree: Path) -> dict[Path, str]:
     proc_payload_edits(tree, edits)
     float_abi_edits(tree, edits)
     native_source_ownership(tree, edits)
-    # The exceptions to the bit-field overlay (WStr, small string flag), then the overlay itself, last: it rewrites
-    # the bit-field declarations of the text the other overlays leave (native_bitfield_overlay.py).
-    # bitfield_exception_edits(tree, edits)  # disconnected on 6 Dec. (stop requested): to reconnect here, before bitfield_edits
-    # Overlay B (native_bitfield_overlay.bitfield_edits) is unplugged until finished and verified.
+    # Bit-field exceptions (WStr, small-string flag), then bit-field reversal, then ODR isolation last
+    # so Clang inspects the exact source text that the native build will compile.
+    bitfield_exception_edits(tree, edits)
+    bitfield_edits(tree, edits)
+    odr_edits(tree, edits, clang=clang, workers=workers)
     return edits
 
 
-def create_overlay(tree: Path, out: Path) -> tuple[Path, dict[str, Path]]:
+def create_overlay(
+    tree: Path,
+    out: Path,
+    clang: Path | None = None,
+    workers: int | None = None,
+) -> tuple[Path, dict[str, Path]]:
     files: dict[str, Path] = {}
-    for relative, source in native_pointer_sources(tree).items():
+    for relative, source in native_pointer_sources(tree, clang=clang, workers=workers).items():
         patched = out / 'native-overlay' / relative
         patched.parent.mkdir(parents=True, exist_ok=True)
         patched.write_text(source, encoding='utf-8', newline='\n')

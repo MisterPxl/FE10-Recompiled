@@ -260,7 +260,7 @@ def main() -> None:
         if not arguments.no_target_pc:
             extra += ['-DTARGET_PC=1']
     if arguments.native_port:
-        overlay, patched = create_overlay(tree, out)
+        overlay, patched = create_overlay(tree, out, clang=Path(clang), workers=arguments.jobs)
         extra += ['-ivfsoverlay', str(overlay), '-include', str(MEMORY_RANGES),
                   '-I', str(MEMORY_RANGES.parent), '-DFE10_NATIVE_POINTER_SLOTS']
     collected: list[dict[str, object]] = []

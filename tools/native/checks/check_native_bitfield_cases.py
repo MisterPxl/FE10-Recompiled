@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 import _paths  # noqa: E402,F401
 import native_port_overlay
 from native_bin import bin_path
+from native_odr_overlay import CLOSE_LOCAL, OPEN_LOCAL
 from native_port_overlay import MEMORY_RANGES, create_overlay
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -89,6 +90,7 @@ def record_text(text: str, name: str, until: str, where: str) -> str:
     if until:
         tail: int = text.index(f'void {until}', end)
         block += text[end:text.index('\n}\n', tail) + 3]
+    block = block.replace(OPEN_LOCAL, '').replace(CLOSE_LOCAL, '')
     return block
 
 
@@ -112,7 +114,7 @@ def main() -> None:
     objects.mkdir(exist_ok=True)
     clang: str = str(args.clang.resolve())
 
-    overlay, patched = create_overlay(tree, report)
+    overlay, patched = create_overlay(tree, report, clang=args.clang.resolve())
 
     def overlaid(key: str) -> str:
         path: Path = patched.get(key, tree / key)

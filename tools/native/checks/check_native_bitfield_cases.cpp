@@ -377,9 +377,16 @@ static void probeMsl(const char* file)
 template <class W>
 static void probeW(const char* file)
 {
-    check(sizeof(W) == 16 && __builtin_offsetof(W, inl) == 1 && __builtin_offsetof(W, ptr) == 8,
-          "%s WStr: size %zu (16), buffer at +%zu (1), pointer at +%zu (8)", file, sizeof(W),
-          (size_t)__builtin_offsetof(W, inl), (size_t)__builtin_offsetof(W, ptr));
+    W w;
+    std::memset(&w, 0, sizeof w);
+    w.heap = 1;
+    u8 b0 = ((u8*)&w)[0];
+    w.len7 = 5;
+    u8 b1 = ((u8*)&w)[0];
+    check(sizeof(W) == 16 && __builtin_offsetof(W, inl) == 1 && __builtin_offsetof(W, ptr) == 8 &&
+              b0 == 0x80 && b1 == 0x85,
+          "%s WStr: size %zu (16), buffer at +%zu (1), pointer at +%zu (8), first byte 0x%02X (flag), 0x%02X (flag + len 5)",
+          file, sizeof(W), (size_t)__builtin_offsetof(W, inl), (size_t)__builtin_offsetof(W, ptr), b0, b1);
 }
 
 static void probeStrings()

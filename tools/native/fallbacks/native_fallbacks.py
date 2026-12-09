@@ -23,7 +23,8 @@ import _paths  # noqa: E402,F401
 from native_compile_public import PRELUDE, TREE
 from native_actor_tint_overlay import ACTOR_TINT_FALLBACK, ACTOR_TINT_SOURCE, actor_tint_fallback_source
 from native_archive_overlay import ARCHIVE_FALLBACKS, archive_fallback_source
-from native_bitfield_exceptions_overlay import bitfield_exception_fallback_sources  # noqa: F401
+from native_bitfield_exceptions_overlay import bitfield_exception_fallback_sources
+from native_bitfield_overlay import bitfield_fallback_source
 from native_camera_draw_overlay import RING_FALLBACK, RING_SOURCE, camera_ring_fallback_source
 from native_card_selector_overlay import CARD_FALLBACKS, SELECTOR_SOURCE, card_fallback_source
 from native_dialogue_render_overlay import SHOP_STOCK_FALLBACKS, shop_stock_fallback_source
@@ -36,6 +37,7 @@ from native_heap_fallbacks import NAME as HEAP_FALLBACK, heap_fallback_sources
 from native_link_ownership import native_fallback_ownership
 from native_map_decor_overlay import FALLBACKS as MAP_DECOR_FALLBACKS, map_decor_fallback_source
 from native_menu_lists_overlay import MENU_LIST_FALLBACKS, MENU_LIST_SOURCE, SCROLLBAR_FALLBACKS, menu_list_fallback_source
+from native_odr_overlay import odr_fallback_source, scan_fallback_needed_members
 from native_port_overlay import MEMORY_RANGES
 from native_remaining_ui_overlay import (
     SHOP_ITEM_WIDGET_FALLBACKS,
@@ -224,6 +226,8 @@ def compile_source(
     clang: Path,
     nm: Path,
     objdump: Path,
+    apply_odr: bool = False,
+    needed_members: dict[str, set[str]] | None = None,
 ) -> list[dict[str, object]]:
     entry: dict[str, object] = entries[0]
     source = Path(str(entry['source']))
@@ -243,6 +247,16 @@ def compile_source(
             '-I', str(MEMORY_RANGES.parent), '-DFE10_NATIVE_POINTER_SLOTS',
         ]
     command += ['-ferror-limit=0', '-fno-color-diagnostics', '-c', str(source), '-o', str(target)]
+    if apply_odr and language == 'c++':
+        odr_updated: str | None = odr_fallback_source(command, source, tree, needed_members=needed_members)
+        if odr_updated is not None:
+            odr_source: Path = out / 'src/odr' / source.relative_to(out / 'src')
+            odr_source.parent.mkdir(parents=True, exist_ok=True)
+            odr_source.write_text(odr_updated, encoding='utf-8', newline='\n')
+            command = [str(odr_source) if part == str(source) else part for part in command]
+            source = odr_source
+            for row in entries:
+                row['source'] = str(odr_source)
     build = subprocess.run(command, cwd=tree, capture_output=True, encoding='utf-8', errors='replace', timeout=90)
     log: Path = out / 'logs' / (str(entry['name']) + '.log')
     log.write_text(build.stdout + build.stderr, encoding='utf-8')
@@ -306,7 +320,7 @@ def build_native_edits(overlay: Path | None, tree: Path) -> tuple[dict[str, Call
     native_edits['fn_8004B870'] = menu_init_fallback
     native_edits.update(resource_fallback_sources())
     native_edits.update(heap_fallback_sources(tree))
-    # native_edits.update(bitfield_exception_fallback_sources())  # disconnected on 6 Dec. (stop requested)
+    native_edits.update(bitfield_exception_fallback_sources())
     if any(
         DIALOGUE_HEADER in Path(row['external-contents']).read_text(encoding='utf-8')
         for row in overlay_files if row['name'].endswith('/' + DIALOGUE_GETTERS.as_posix())
@@ -420,6 +434,9 @@ def main() -> int:
                     content = menu_list_fallback_source(name, content)
                 content = native_fallback_ownership(name, content)
                 content = float_abi_fallback_source(content)
+                content = bitfield_fallback_source(
+                    content, name, tree=tree, directory=Path(str(entry['original'])).parent
+                )
             if re.search(GX_PIPE, gx_code_only(content)):
                 content, stores = gx_rewrite(content)
                 entry['gx_pipe_stores'] = stores
@@ -434,12 +451,19 @@ def main() -> int:
         except ValueError as exc:
             failures.append({'name': row['name'], 'origin': row['origin'], 'status': 'prepare_error', 'error': str(exc)})
 
+    needed_members: dict[str, set[str]] = scan_fallback_needed_members(tree) if overlay else {}
     grouped: dict[str, list[dict[str, object]]] = {}
     for entry in entries:
         grouped.setdefault(str(entry['source']), []).append(entry)
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
         units: list[list[dict[str, object]]] = list(
-            pool.map(lambda group: compile_source(group, out, tree, clang, nm, objdump), grouped.values())
+            pool.map(
+                lambda group: compile_source(
+                    group, out, tree, clang, nm, objdump,
+                    apply_odr=bool(overlay), needed_members=needed_members,
+                ),
+                grouped.values(),
+            )
         )
     built: list[dict[str, object]] = [row for unit in units for row in unit]
     results: list[dict[str, object]] = sorted([*built, *failures], key=lambda row: str(row['name']))

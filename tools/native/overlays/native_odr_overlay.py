@@ -48,6 +48,7 @@ CLANG: Path = ROOT / '.tools/llvm-mingw/llvm-mingw-20261117-ucrt-x86_64/bin/clan
 CACHE: Path = ROOT / '.local/cache/odr-ast'
 TARGET: str = 'x86_64-w64-windows-gnu'
 GAME: Path = Path('src/game')
+FALLBACKS_DIR: Path = ROOT / 'public-base/fallbacks'
 OPEN_LOCAL: str = '\n#if TARGET_PC\nnamespace { /* native: file-local type (native_odr_overlay.py) */\n#endif\n'
 CLOSE_LOCAL: str = '\n#if TARGET_PC\n} /* namespace */\n#endif\n'
 OPEN_C: str = '\n#if TARGET_PC\nextern "C" { /* native: keeps the name, lets the type be file-local (native_odr_overlay.py) */\n#endif\n'
@@ -58,6 +59,24 @@ RECORD_KINDS: frozenset[str] = frozenset({'CXXRecordDecl', 'RecordDecl', 'ClassT
 METHOD_KINDS: frozenset[str] = frozenset({'CXXMethodDecl', 'CXXConstructorDecl', 'CXXDestructorDecl',
                                           'CXXConversionDecl'})
 WORD = re.compile(r'[A-Za-z_]\w*')
+FALLBACK_RECORD_HEAD: re.Pattern[str] = re.compile(r'\b(?:struct|class)\s+([A-Za-z_]\w*)\s*(?::[^{};]*)?\{')
+FALLBACK_METHOD_DECL: re.Pattern[str] = re.compile(r'([~A-Za-z_]\w*)\s*\([^()]*\)\s*(?:const)?\s*(?:=\s*0)?$')
+
+
+def detect_clang() -> Path:
+    env_bin: str | None = os.environ.get('FE10_LLVM_MINGW_BIN')
+    if env_bin:
+        candidate: Path = Path(env_bin) / 'clang.exe'
+        if candidate.is_file():
+            return candidate
+    if CLANG.is_file():
+        return CLANG
+    tool_root: Path = ROOT / '.tools/llvm-mingw'
+    if tool_root.is_dir():
+        found: list[Path] = sorted(tool_root.glob('*/bin/clang.exe'))
+        if found:
+            return found[-1]
+    return CLANG
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -183,14 +202,41 @@ class Plan:
     externs: list[tuple[int, int]] = field(default_factory=list)  # byte ranges put in extern "C"
     local: list[str] = field(default_factory=list)
     kept: dict[str, str] = field(default_factory=dict)  # name -> reason
+    defined_members: dict[str, list[str]] = field(default_factory=dict)  # candidate -> inline methods defined here
+    needed_members: dict[str, list[str]] = field(default_factory=dict)  # record -> methods used/virtual & undefined
+    contents: dict[str, list[str]] = field(default_factory=dict)  # candidate -> other candidates held/inherited
+    signatures: dict[str, list[str]] = field(default_factory=dict)  # candidate -> candidates in undefined method sigs
+    decl_wraps: list[tuple[int, int, list[str]]] = field(default_factory=list)  # (begin, end, names)
+    decl_externs: list[tuple[int, int, list[str]]] = field(default_factory=list)  # (begin, end, referenced names)
 
     def to_json(self) -> dict[str, Any]:
-        return {'wraps': self.wraps, 'externs': self.externs, 'local': self.local, 'kept': self.kept}
+        return {
+            'wraps': self.wraps,
+            'externs': self.externs,
+            'local': self.local,
+            'kept': self.kept,
+            'defined_members': self.defined_members,
+            'needed_members': self.needed_members,
+            'contents': self.contents,
+            'signatures': self.signatures,
+            'decl_wraps': [[b, e, names] for b, e, names in self.decl_wraps],
+            'decl_externs': [[b, e, names] for b, e, names in self.decl_externs],
+        }
 
     @staticmethod
     def from_json(data: dict[str, Any]) -> 'Plan':
-        return Plan([tuple(w) for w in data['wraps']], [tuple(e) for e in data['externs']],  # type: ignore[misc]
-                    list(data['local']), dict(data['kept']))
+        return Plan(
+            [tuple(w) for w in data['wraps']],  # type: ignore[misc]
+            [tuple(e) for e in data['externs']],  # type: ignore[misc]
+            list(data['local']),
+            dict(data['kept']),
+            {k: list(v) for k, v in data.get('defined_members', {}).items()},
+            {k: list(v) for k, v in data.get('needed_members', {}).items()},
+            {k: list(v) for k, v in data.get('contents', {}).items()},
+            {k: list(v) for k, v in data.get('signatures', {}).items()},
+            [(int(b), int(e), list(names)) for b, e, names in data.get('decl_wraps', [])],
+            [(int(b), int(e), list(names)) for b, e, names in data.get('decl_externs', [])],
+        )
 
 
 def statement_end(text: bytes, offset: int) -> int | None:
@@ -305,6 +351,13 @@ def plan_source(tu: dict[str, Any], main: str, text: bytes) -> Plan:
                 if node.get('kind') in RECORD_KINDS and 'id' in node:
                     owners[node['id']] = decl.name
 
+    defined_inline_funcs: set[str] = {
+        decl.name for decl in decls
+        if decl.kind == 'FunctionDecl' and not decl.namespace and decl.node.get('inline') and has_body(decl.node)
+    }
+    defined_members_map: dict[str, set[str]] = {}
+    needed_members_map: dict[str, set[str]] = {}
+
     externs: list[list[Decl]] = []
     for decl in decls:
         node = decl.node
@@ -313,7 +366,7 @@ def plan_source(tu: dict[str, Any], main: str, text: bytes) -> Plan:
             if decl.kind == 'FunctionTemplateDecl' or decl.extern_c or anonymous \
                     or node.get('storageClass') == 'static':
                 continue
-            if node.get('inline') and has_body(node):
+            if node.get('inline') and (has_body(node) or decl.name in defined_inline_funcs):
                 continue
             for name in names_in(type_text(node)) & candidates.keys():
                 keep(name, f'C++ signature of {decl.name}')
@@ -335,8 +388,12 @@ def plan_source(tu: dict[str, Any], main: str, text: bytes) -> Plan:
                     keep(name, f'C++ variable {decl.name}')
         elif decl.kind in METHOD_KINDS:  # out-of-line member definitions
             owner = owners.get(node.get('parentDeclContextId', ''))
-            if owner in candidates and has_body(node) and not node.get('inline'):
-                keep(owner, f'member defined outside the class without inline ({decl.name})')
+            if owner in candidates and has_body(node):
+                if node.get('inline'):
+                    if decl.name:
+                        defined_members_map.setdefault(owner, set()).add(decl.name)
+                else:
+                    keep(owner, f'member defined outside the class without inline ({decl.name})')
 
     # Members of the candidates: declared, used and not defined here; static data members.
     defined_out_of_line: set[str] = {d.node.get('previousDecl', '') for d in decls
@@ -349,18 +406,23 @@ def plan_source(tu: dict[str, Any], main: str, text: bytes) -> Plan:
         for decl in definitions:
             for node in walk(decl.node):
                 kind = node.get('kind', '')
-                if kind in METHOD_KINDS and not node.get('isImplicit') and not has_body(node) \
-                        and node.get('id') not in defined_out_of_line:
-                    named |= names_in(type_text(node))
-                if kind in METHOD_KINDS and not node.get('isImplicit') and not has_body(node) \
-                        and node.get('id') not in defined_out_of_line \
-                        and (node.get('isUsed') or node.get('isReferenced')):
-                    keep(name, f'member used and defined elsewhere ({node.get("name", "")})')
-                elif kind in METHOD_KINDS and node.get('virtual') and not has_body(node) \
-                        and node.get('id') not in defined_out_of_line:
-                    # A virtual call does not mark the method used in the AST, but Clang requires its definition
-                    # once the class has no linkage.
-                    keep(name, f'virtual method defined elsewhere ({node.get("name", "")})')
+                if kind in METHOD_KINDS and not node.get('isImplicit'):
+                    mname: str = node.get('name', '')
+                    if has_body(node):
+                        if mname:
+                            defined_members_map.setdefault(name, set()).add(mname)
+                    elif node.get('id') not in defined_out_of_line:
+                        named |= names_in(type_text(node))
+                        if node.get('isUsed') or node.get('isReferenced'):
+                            keep(name, f'member used and defined elsewhere ({mname})')
+                            if mname:
+                                needed_members_map.setdefault(name, set()).add(mname)
+                        elif node.get('virtual'):
+                            # A virtual call does not mark the method used in the AST, but Clang requires its definition
+                            # once the class has no linkage.
+                            keep(name, f'virtual method defined elsewhere ({mname})')
+                            if mname:
+                                needed_members_map.setdefault(name, set()).add(mname)
                 elif kind == 'VarDecl' and node.get('storageClass') == 'static' and node is not decl.node:
                     keep(name, f'static member {node.get("name", "")}')
                 elif kind == 'FieldDecl':
@@ -370,14 +432,20 @@ def plan_source(tu: dict[str, Any], main: str, text: bytes) -> Plan:
         contents[name] = held & candidates.keys()
         signatures[name] = named & candidates.keys() - {name}
 
-    # Methods of shared classes whose signatures name a candidate and that are defined elsewhere.
+    # Methods of shared classes whose signatures name a candidate and that are defined elsewhere,
+    # and undefined used/virtual methods of non-candidate file-scope records (for cross-TU sharing).
     for decl in decls:
-        if decl.kind not in RECORD_KINDS or decl.name in candidates:
+        if decl.kind not in RECORD_KINDS or decl.name in candidates or decl.namespace:
             continue
         for node in walk(decl.node):
-            if node.get('kind') in METHOD_KINDS and not node.get('isImplicit') and not has_body(node):
+            if node.get('kind') in METHOD_KINDS and not node.get('isImplicit') and not has_body(node) \
+                    and node.get('id') not in defined_out_of_line:
                 for name in names_in(type_text(node)) & candidates.keys():
                     keep(name, f'shared method {decl.name}::{node.get("name", "")}')
+                if decl.name and (node.get('isUsed') or node.get('isReferenced') or node.get('virtual')):
+                    mname = node.get('name', '')
+                    if mname:
+                        needed_members_map.setdefault(decl.name, set()).add(mname)
 
     # What a shared type holds, or names in a method defined elsewhere, stays shared.
     changed: bool = True
@@ -395,6 +463,11 @@ def plan_source(tu: dict[str, Any], main: str, text: bytes) -> Plan:
 
     plan.kept = dict(sorted(kept.items()))
     plan.local = sorted(candidates.keys() - kept.keys())
+    plan.defined_members = {k: sorted(v) for k, v in sorted(defined_members_map.items()) if v}
+    plan.needed_members = {k: sorted(v) for k, v in sorted(needed_members_map.items()) if v}
+    plan.contents = {k: sorted(v) for k, v in sorted(contents.items()) if v}
+    plan.signatures = {k: sorted(v) for k, v in sorted(signatures.items()) if v}
+
     local: set[str] = set(plan.local)
     for group in groups:
         names = {d.name for d in group if d.kind in RECORD_KINDS and d.name} | {
@@ -409,15 +482,129 @@ def plan_source(tu: dict[str, Any], main: str, text: bytes) -> Plan:
             plan.local = [n for n in plan.local if n not in names]
             plan.kept.update({n: 'end of declaration not found' for n in names if n})
             continue
-        plan.wraps.append((min(d.begin.offset for d in group), end))
+        begin: int = min(d.begin.offset for d in group)
+        plan.wraps.append((begin, end))
+        plan.decl_wraps.append((begin, end, sorted(names)))
     for group in externs:
-        if not names_in(' '.join(type_text(d.node) for d in group)) & set(plan.local):
+        ref_names: set[str] = names_in(' '.join(type_text(d.node) for d in group)) & set(plan.local)
+        if not ref_names:
             continue
         last = max(group, key=lambda d: d.end.offset + d.end.length)
         end = statement_end(text, last.end.offset + last.end.length)
         if end is not None:
-            plan.externs.append((min(d.begin.offset for d in group), end))
+            begin = min(d.begin.offset for d in group)
+            plan.externs.append((begin, end))
+            plan.decl_externs.append((begin, end, sorted(ref_names)))
     return plan
+
+
+def finalize_plan(plan: Plan, external_needed: dict[str, set[str]]) -> Plan:
+    """Keep any local candidate shared when another TU or fallback needs one of its inline members."""
+    if not external_needed or not plan.local:
+        return plan
+    kept: dict[str, str] = dict(plan.kept)
+    forced: bool = False
+    for name in plan.local:
+        overlap: set[str] = set(plan.defined_members.get(name, ())) & external_needed.get(name, set())
+        if overlap:
+            kept[name] = f'member {", ".join(sorted(overlap))} needed by another translation unit'
+            forced = True
+    if not forced:
+        return plan
+    changed: bool = True
+    while changed:
+        changed = False
+        for name in list(kept):
+            for held_name in plan.contents.get(name, ()):
+                if held_name not in kept:
+                    kept[held_name] = f'contained in {name}, shared'
+                    changed = True
+            for named_name in plan.signatures.get(name, ()):
+                if named_name not in kept:
+                    kept[named_name] = f'shared method {name}::...'
+                    changed = True
+    all_candidates: set[str] = set(plan.local) | set(plan.kept.keys())
+    local: list[str] = sorted(all_candidates - kept.keys())
+    local_set: set[str] = set(local)
+    decl_wraps: list[tuple[int, int, list[str]]] = [
+        (b, e, names) for b, e, names in plan.decl_wraps
+        if (set(names) & local_set) and not (set(names) - local_set)
+    ]
+    decl_externs: list[tuple[int, int, list[str]]] = [
+        (b, e, names) for b, e, names in plan.decl_externs
+        if set(names) & local_set
+    ]
+    return Plan(
+        wraps=[(b, e) for b, e, _ in decl_wraps],
+        externs=[(b, e) for b, e, _ in decl_externs],
+        local=local,
+        kept=dict(sorted(kept.items())),
+        defined_members=plan.defined_members,
+        needed_members=plan.needed_members,
+        contents=plan.contents,
+        signatures=plan.signatures,
+        decl_wraps=decl_wraps,
+        decl_externs=decl_externs,
+    )
+
+
+def scan_source_needed_members(text: str) -> dict[str, set[str]]:
+    """Lightweight scan of a C++ source for file-scope record methods declared without a body and referenced."""
+    from native_bitfield_overlay import collapse_braces, mask_source, matching_brace  # noqa: PLC0415
+    masked, _ = mask_source(text)
+    needed: dict[str, set[str]] = {}
+    for match in FALLBACK_RECORD_HEAD.finditer(masked):
+        name: str = match.group(1)
+        open_idx: int = match.end() - 1
+        close_idx: int = matching_brace(masked, open_idx)
+        if close_idx < 0:
+            continue
+        flat: str = collapse_braces(masked[open_idx + 1:close_idx])
+        for stmt in flat.split(';'):
+            stmt = stmt.strip()
+            if not stmt or '{' in stmt or '(*' in stmt or stmt.startswith(('typedef', 'friend', 'using')):
+                continue
+            method = FALLBACK_METHOD_DECL.search(stmt)
+            if method is None:
+                continue
+            mname: str = method.group(1)
+            if mname == name or mname == f'~{name}':
+                continue
+            if re.search(rf'\b{re.escape(name)}\s*::\s*{re.escape(mname)}\s*\(', masked):
+                continue
+            # Require at least one reference outside the declaration itself (or virtual method).
+            is_virtual: bool = bool(re.search(r'\bvirtual\b', stmt))
+            if is_virtual or len(re.findall(rf'\b{re.escape(mname)}\b', masked)) >= 2:
+                needed.setdefault(name, set()).add(mname)
+    return needed
+
+
+def scan_fallback_needed_members(tree: Path | None) -> dict[str, set[str]]:
+    """Collect undefined record members referenced by C++ fallbacks in public-base/fallbacks/selection.json."""
+    selection_path: Path = FALLBACKS_DIR / 'selection.json'
+    if not selection_path.is_file():
+        return {}
+    needed: dict[str, set[str]] = {}
+    try:
+        rows: list[dict[str, str]] = json.loads(selection_path.read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return {}
+    for row in rows:
+        rel_path: str = row.get('path', '')
+        if not rel_path.endswith(('.cpp', '.cp')):
+            continue
+        origin: str = row.get('origin', '')
+        source_path: Path | None = None
+        if origin == 'local':
+            source_path = FALLBACKS_DIR / 'sources' / rel_path
+        elif origin.startswith('public:') and tree is not None:
+            source_path = tree / rel_path
+        if source_path is None or not source_path.is_file():
+            continue
+        text: str = source_path.read_text(encoding='utf-8', errors='replace')
+        for record_name, members in scan_source_needed_members(text).items():
+            needed.setdefault(record_name, set()).update(members)
+    return needed
 
 
 def apply_plan(text: bytes, plan: Plan) -> bytes:
@@ -598,8 +785,15 @@ def native_extra_flags(overlay: Path) -> list[str]:
             '-include', str(MEMORY_RANGES), '-I', str(MEMORY_RANGES.parent), '-DFE10_NATIVE_POINTER_SLOTS']
 
 
-def odr_edits(tree: Path, edits: dict[Path, str], clang: Path = CLANG, workers: int = os.cpu_count() or 4) -> None:
+def odr_edits(
+    tree: Path,
+    edits: dict[Path, str],
+    clang: Path | None = None,
+    workers: int | None = None,
+) -> None:
     """Put the file-local types of every C++ game source in an anonymous namespace (see the module docstring)."""
+    clang_path: Path = clang if clang is not None else detect_clang()
+    worker_count: int = workers if workers is not None else (os.cpu_count() or 4)
     sources: list[tuple[str, list[str]]] = native_cpp_jobs(tree)
     overlay: Path = materialise(tree, edits, CACHE / 'vfs')
     extra: list[str] = native_extra_flags(overlay)
@@ -616,16 +810,29 @@ def odr_edits(tree: Path, edits: dict[Path, str], clang: Path = CLANG, workers: 
             continue
         stable[source] = [*flags, *stable_extra, source]
         jobs.append(Job(source, [*flags, *extra], text, 'native:' + source))
-    results = run_jobs(jobs, clang, tree, content, stable, workers)
+    results = run_jobs(jobs, clang_path, tree, content, stable, worker_count)
     failures: list[str] = [f'{source}: {error}' for source, (plan, error) in results.items() if plan is None]
     if failures:
         raise SystemExit('native_odr_overlay: the AST of these sources could not be read:\n' + '\n'.join(failures))
+    # Collect undefined members needed by any game C++ TU or fallback C++ source so inline providers stay shared.
+    fallback_needed: dict[str, set[str]] = scan_fallback_needed_members(tree)
+    needed_by_tu: dict[str, dict[str, set[str]]] = {}
+    for source, (plan, _) in results.items():
+        assert plan is not None
+        if plan.needed_members:
+            needed_by_tu[source] = {k: set(v) for k, v in plan.needed_members.items()}
     REPORT.clear()
     for source, (plan, _) in sorted(results.items()):
         assert plan is not None
-        REPORT[source] = plan.to_json()
-        if plan.wraps or plan.externs:
-            edits[Path(source)] = apply_plan(texts[source], plan).decode('utf-8')
+        external_needed: dict[str, set[str]] = {k: set(v) for k, v in fallback_needed.items()}
+        for other_source, other_needed in needed_by_tu.items():
+            if other_source != source:
+                for record_name, members in other_needed.items():
+                    external_needed.setdefault(record_name, set()).update(members)
+        final_plan: Plan = finalize_plan(plan, external_needed)
+        REPORT[source] = final_plan.to_json()
+        if final_plan.wraps or final_plan.externs:
+            edits[Path(source)] = apply_plan(texts[source], final_plan).decode('utf-8')
 
 
 def write_report(out: Path) -> dict[str, Any]:
@@ -672,7 +879,12 @@ def fallback_flags(command: list[str], source: Path) -> list[str] | None:
     return flags
 
 
-def odr_fallback_source(command: list[str], source: Path, cwd: Path) -> str | None:
+def odr_fallback_source(
+    command: list[str],
+    source: Path,
+    cwd: Path,
+    needed_members: dict[str, set[str]] | None = None,
+) -> str | None:
     """The fallback source with its file-local types made local, or None when it is C or nothing changes."""
     flags = fallback_flags(command, source)
     text: bytes = source.read_bytes()
@@ -682,6 +894,8 @@ def odr_fallback_source(command: list[str], source: Path, cwd: Path) -> str | No
     if plan_json is None:
         raise RuntimeError(f'{source}: the AST could not be read: {error}')
     plan = Plan.from_json(plan_json)
+    if needed_members:
+        plan = finalize_plan(plan, needed_members)
     return apply_plan(text, plan).decode('utf-8') if plan.wraps or plan.externs else None
 
 
@@ -720,16 +934,29 @@ def derive(lot: Path, out: Path, workers: int) -> None:
     cwd: Path = Path(next(iter(directory.values()))) if directory else ROOT / '.local/retarget/rd-rev1'
     if any(Path(d) != cwd for d in directory.values()):
         raise SystemExit('derive: the lot compiles from several directories')
-    clang: Path = Path(by_source[jobs[0].source][0]['command'][0]) if jobs else CLANG
+    clang: Path = Path(remap_moved_tool_paths(by_source[jobs[0].source][0]['command'])[0]) if jobs else detect_clang()
     results = run_jobs(jobs, clang, cwd, None, {}, workers)
     failures = [f'{s}: {e}' for s, (p, e) in results.items() if p is None]
     if failures:
         raise SystemExit('derive: the AST of these fallback sources could not be read:\n' + '\n'.join(failures))
+    needed_by_source: dict[str, dict[str, set[str]]] = {}
+    for source_text, (plan, _) in results.items():
+        assert plan is not None
+        if plan.needed_members:
+            needed_by_source[source_text] = {k: set(v) for k, v in plan.needed_members.items()}
+    final_plans: dict[str, Plan] = {}
+    for source_text, (plan, _) in results.items():
+        assert plan is not None
+        external_needed: dict[str, set[str]] = {}
+        for other_source, other_needed in needed_by_source.items():
+            if other_source != source_text:
+                for record_name, members in other_needed.items():
+                    external_needed.setdefault(record_name, set()).update(members)
+        final_plans[source_text] = finalize_plan(plan, external_needed)
     report: dict[str, Any] = {}
 
     def rebuild(source_text: str) -> tuple[str, str]:
-        plan = results[source_text][0]
-        assert plan is not None
+        plan = final_plans[source_text]
         entries = by_source[source_text]
         source = Path(source_text)
         native: Path = out / 'src/odr' / source.relative_to(out / 'src')
@@ -748,12 +975,11 @@ def derive(lot: Path, out: Path, workers: int) -> None:
                 c['file'], c['arguments'] = str(native), command
         return source_text, ''
 
-    changed: list[str] = [s for s, (p, _) in results.items() if p is not None and (p.wraps or p.externs)]
+    changed: list[str] = [s for s, p in final_plans.items() if p.wraps or p.externs]
     with ThreadPoolExecutor(max_workers=workers) as pool:
         built = list(pool.map(rebuild, changed))
     errors = [f'{s}: {e}' for s, e in built if e]
-    for source_text, (plan, _) in sorted(results.items()):
-        assert plan is not None
+    for source_text, plan in sorted(final_plans.items()):
         report[source_text] = plan.to_json()
     manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     commands_path.write_text(json.dumps(commands, indent=2) + '\n', encoding='utf-8')

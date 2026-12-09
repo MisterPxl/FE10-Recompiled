@@ -4,8 +4,10 @@ The overlay B reverses the bit-fields of every storage unit, so that the numeric
 console (docs/porting-notes.md, sections 8.2 and 8.3). It cannot help where the bytes, not the numeric value of a unit, are the contract:
 
   * `WStr`: a `u32` unit of 8 bits followed by `u8 inl[3]`. clang's Microsoft layout makes it 24 bytes with `inl`
-    at 4; `__attribute__((gcc_struct))` gives the 16 bytes of the console with `inl` at 1. The compiled size and
-    offset checks next to each declaration fail the build if another overlay changes it.
+    at 4 (and clang ignores GCC's `__attribute__((gcc_struct))`). Redeclaring the first byte as `u8 heap : 1;
+    u8 len7 : 7;` gives the 16 bytes of the console with `inl` at 1 on both MS and non-MS layouts, and lets
+    overlay B reverse `heap` and `len7` so `heap` sits at byte 0 bit 7 (`0x80`). The compiled size and offset
+    checks next to each declaration fail the build if another overlay changes it.
   * The small string flag (MSL `basic_string`, `Talk`, widgets, menu records). On the console the flag "long"
     is the top bit of the FIRST BYTE of the object, whichever view reads it: the `u8` view `isLong:1, size:7`, the
     `u32` view `isLong:1, pad:31`, or a numeric `word >> 31` (big-endian word: byte 0). The `u8` views are exact
@@ -36,10 +38,11 @@ WSTR_OLD: str = ('struct WStr {\n'
                  '    int len;\n'
                  '    char* ptr;\n'
                  '};\n')
-WSTR_NEW: str = ('/* gcc_struct: the console layout, 16 bytes, the inline buffer at byte 1 (the MS layout makes 24). */\n'
-                 'struct __attribute__((gcc_struct)) WStr {\n'
-                 '    u32 heap : 1;\n'
-                 '    u32 len7 : 7;\n'
+WSTR_NEW: str = ('/* u8 bit-field unit: 16 bytes with inl at byte 1 on both MS and non-MS layouts (u32 makes 24 on MS); '
+                 'overlay B then reverses len7/heap so heap is byte 0 bit 7. */\n'
+                 'struct WStr {\n'
+                 '    u8 heap : 1;\n'
+                 '    u8 len7 : 7;\n'
                  '    u8 inl[3];\n'
                  '    int len;\n'
                  '    char* ptr;\n'

@@ -913,7 +913,7 @@ class Report:
 
 
 LAST_REPORT: list[Report] = []
-FALLBACK_RESOLVER: list[Resolver] = []
+FALLBACK_RESOLVERS: dict[Path | None, Resolver] = {}
 
 
 INCLUDE_LINE: re.Pattern[str] = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)[>"]', re.MULTILINE)
@@ -956,9 +956,10 @@ def bitfield_edits(tree: Path, edits: dict[Path, str]) -> Report:
     overlays are the starting text, so this overlay is applied last; the sizes of the types come from the files of
     the tree."""
     report: Report = Report()
-    resolver: Resolver = Resolver(tree)
-    for path in compiled_files(tree, resolver, edits):
-        relative: Path = path.relative_to(tree)
+    resolved_tree: Path = tree.resolve()
+    resolver: Resolver = Resolver(resolved_tree)
+    for path in compiled_files(resolved_tree, resolver, edits):
+        relative: Path = path.relative_to(resolved_tree)
         text: str | None = edits.get(relative)
         if text is None:
             text = path.read_text(encoding='utf-8', errors='replace')
@@ -980,13 +981,23 @@ def bitfield_edits(tree: Path, edits: dict[Path, str]) -> Report:
     return report
 
 
-def bitfield_fallback_source(content: str, label: str = '') -> str:
+def bitfield_fallback_source(
+    content: str,
+    label: str = '',
+    tree: Path | None = None,
+    directory: Path | None = None,
+) -> str:
     """The same rewrite for the source of one fallback function (its declarations are in the text)."""
     if not CANDIDATE.search(content):
         return content
-    if not FALLBACK_RESOLVER:
-        FALLBACK_RESOLVER.append(Resolver(TREE if TREE.is_dir() else None))
-    updated, records = rewrite_text(content, label, FALLBACK_RESOLVER[0], None)
+    key: Path | None = tree.resolve() if tree is not None and tree.is_dir() else (
+        TREE.resolve() if tree is None and TREE.is_dir() else None
+    )
+    resolver: Resolver | None = FALLBACK_RESOLVERS.get(key)
+    if resolver is None:
+        resolver = Resolver(key)
+        FALLBACK_RESOLVERS[key] = resolver
+    updated, records = rewrite_text(content, label, resolver, directory)
     for record in records:
         if record.refusal:
             print(f'native_bitfield_overlay: fallback {label}:{record.line}: {record.name or "(anonymous)"} not rewritten: '
