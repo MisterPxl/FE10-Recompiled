@@ -45,9 +45,10 @@ Neither tree is edited by hand: `stage` recreates them. Everything that comes fr
 | --- | --- | --- |
 | `upstream.json` | public project repository and pinned commit | both |
 | `overlay/` | our files added to the tree, one per function | both |
-| `overrides.json` | exceptions, each with its reason | depends on the key |
+| `overrides.json` | exceptions, each with its reason (`keep_previous_selection`, `exclude_libraries_in_revision_0`) | depends on the key |
 | `revision.json` | how addresses map from revision 1 to revision 0: ten code segments, one offset per data section, section alignments, `main.dol` hash | revision 0 |
 | `rev0/patches/*.patch` | sources whose code differs between the revisions | revision 0 |
+| `fallbacks/` | native x64 fallback manifest (`selection.json`), unified patches for upstream `equiv/`/`wip/` (`patches/`), and CC0 stand-ins (`sources/`) covering revision 1 gaps | native x64 build (revision 1) |
 
 - A patch that no longer applies, or an `overlay/` file that now exists in the public project,
   stops `stage` and names it.
@@ -157,21 +158,123 @@ To regenerate `revision.json` after a change to our symbol table:
 
 ## Updating the pin from the public project
 
-The pinned commit is `4a834219` (30 November, "Round m40"). Procedure, exercised once:
+The pinned commit is recorded in `public-base/upstream.json` (currently `4a834219`, 30 November 2026,
+"Round m40"). On Windows, run the scripts with a venv Python that has `ninja.exe` alongside `python.exe`
+(`.venv\Scripts\python.exe` or `.tools\decompdecomp\.venv\Scripts\python.exe`; see [BUILD.md](BUILD.md)).
 
-1. `git -C .local\references\Cenzo239__radiant-dawn-decomp fetch`
-2. `public_retarget_run.py all --commit <new commit>`: revision 1 first. It must end on an identical
-   `main.dol`.
-3. Any of our files that the public project now has must be removed from `overlay/`. `stage` flags
-   it if it has the same name; otherwise `survey` stops, after about six minutes, naming the file
-   and the function. Remove the file, then rerun `all`.
-4. Compare the exact functions and the functions linked from C with the previous pass. Any lost
-   function must be explained, even if the total goes up.
-5. `public_retarget_run.py all --revision 0 --commit <new commit>`: same check. A revision patch that
-   no longer applies must be redone on the new source.
-6. Write the new commit into `public-base/upstream.json`, then commit.
-7. Rerun `public_base_target.py --apply`, with no helper running: the functions the public project
-   has just matched leave the helpers' queue.
+### 1. Fetch upstream and pick the target commit
+
+```powershell
+git -C .local\references\Cenzo239__radiant-dawn-decomp fetch
+git -C .local\references\Cenzo239__radiant-dawn-decomp log --oneline -n 20 origin/main
+```
+
+Record the full 40-character SHA as `$newCommit` (do not edit `public-base/upstream.json` yet; pass
+`--commit` until both revisions verify).
+
+### 2. Run and verify the revision 1 reference chain
+
+```powershell
+$py = ".venv\Scripts\python.exe"   # or .tools\decompdecomp\.venv\Scripts\python.exe
+& $py tools/public_base/public_retarget_run.py all --commit $newCommit
+```
+
+Optional flags: `--reference <clone>`, `--dol <path-to-rev1-main.dol>`, `--work <tree>`, `--jobs <n>`
+(default `14`). `all` runs `stage build catalog survey analyze try units build` and must finish with
+`main.dol ... identical` (SHA-1 `d1b8deabfec5a96bf38945665ffe203867612c1c`).
+
+While running revision 1, check and resolve:
+
+- **`public-base/overlay/` collisions.**
+  - If upstream added a file with the **same relative path**, `stage` stops immediately and names it.
+    Compare the two files and remove ours from `public-base/overlay/` if upstream's version is exact.
+  - If upstream matched the same function under a **different file name or extension**, `survey` stops
+    (after about six minutes) and prints each superseded `overlay/` file and function. Remove those
+    files from `public-base/overlay/`, then re-run `all --commit $newCommit`.
+- **`public-base/overrides.json` (`keep_previous_selection`).**
+  - During `try`, `public_retarget_run.py` re-applies each `keep_previous_selection` entry to
+    `config/RFEE01/link_select.txt`. If it prints
+    `override not applied, unit <range> is not in both selections`, the unit boundaries changed upstream
+    and the entry is either obsolete (remove it if `build` still matches `main.dol`) or needs updated
+    revision 1 bounds.
+- **Tool patches in `tools/public_base/public_retarget.py`.**
+  - `stage` verifies that every regex in `TOOL_PATCHES` matches at least once and aborts with
+    `the reference tools changed, nothing to patch for: <label>` if upstream refactored `tools/`.
+    Update `TOOL_PATCHES` before continuing.
+- **Function-count regression check.**
+  - Compare the exact function count (entries with status `"OK"` outside `/equiv/` in
+    `.local/retarget/rd-rev1/build/tmp/buildtree/survey.json`) and linked C/asm counts (from
+    `.local/retarget/rd-rev1/config/RFEE01/units.json`) against the previous pass. Explain every lost
+    function even when the net total increases.
+
+### 3. Run and verify the revision 0 reference chain
+
+```powershell
+& $py tools/public_base/public_retarget_run.py all --revision 0 --commit $newCommit --dol <path-to-rev0-main.dol>
+```
+
+(`--dol` defaults to `.local/reconstruction/orig/RFEE01/sys/main.dol` if the legacy workshop is present.)
+The run must finish with `main.dol ... identical` (SHA-1 `1accc9a2d2dfaa00ba7aed41b53823876e328eb0`).
+
+While running revision 0, check and resolve:
+
+- **`public-base/rev0/patches/*.patch`.** `stage` applies every patch in sorted order with `git apply`.
+  If a patch fails because the upstream source changed, regenerate it against the newly retargeted
+  `.local/retarget/rd-rev0/` source and re-run `all --revision 0 --commit $newCommit`.
+- **`public-base/overrides.json` (`exclude_libraries_in_revision_0`).** Verify that excluded library
+  paths (currently MetroTRK `targimpl.c`) still exist and are still needed for a byte-identical
+  revision 0 `main.dol`.
+- **`public-base/revision.json`.** Only regenerate it with
+  `tools/public_base/public_retarget_revision.py --reference .local/references/Cenzo239__radiant-dawn-decomp`
+  if upstream changed `config/RFEE01/symbols.base.txt` in a way that breaks address translation
+  (requires `.local/reconstruction/config/RFEE01/symbols.txt`).
+
+### 4. Update `public-base/upstream.json` and `public-base/fallbacks/`
+
+1. Write the verified 40-character SHA into `public-base/upstream.json` (`"commit"`).
+2. Re-run `public_retarget_run.py` without `--commit` if needed, or confirm `.local/retarget/rd-rev1` is
+   already built from that exact commit.
+3. Re-run the native x64 compile and fallback lot rebuild against `.local/retarget/rd-rev1` (exact
+   commands in [BUILD.md](BUILD.md), sections 3 and 4):
+
+   ```powershell
+   $clang = ".tools/llvm-mingw/llvm-mingw-20261117-ucrt-x86_64/bin/clang.exe"
+   & $py tools/native/native_compile_public.py --clang $clang --tree .local/retarget/rd-rev1 `
+     --mode sources --all-sources --native-port --emit-objects --target x86_64-w64-windows-gnu `
+     --out .local/diagnostics/native-public-sync
+   & $py tools/native/fallbacks/native_fallbacks.py --tree .local/retarget/rd-rev1 `
+     --native-port-overlay .local/diagnostics/native-public-sync/native-overlay.json `
+     --out .local/native-fallbacks/sync
+   ```
+
+   `native_fallbacks.py` enforces that `public-base/fallbacks/selection.json` covers **exactly** the
+   remaining revision 1 gaps (`base.game` functions not exact in `survey.json`):
+   - Remove entries from `public-base/fallbacks/selection.json` (and any unused files in
+     `public-base/fallbacks/sources/` or `public-base/fallbacks/patches/`) for functions that upstream
+     now matches.
+   - Add entries if any previously exact function was lost.
+   - Update `path` or rebase unified diffs in `public-base/fallbacks/patches/` if an upstream `equiv/`
+     or `wip/` file was renamed or edited (context mismatches raise a `prepare_error`).
+   - Confirm `native_compile_public.py` finishes with 0 errors and `native_fallbacks.py` exits `0` with
+     all remaining gaps `ok`.
+
+### 5. Optional: refresh the legacy decompdecomp workshop queue
+
+If the former decompdecomp workshop (`.local/reconstruction`) is still in use, stop any running helper
+and run:
+
+```powershell
+& $py tools/public_base/public_base_target.py --apply
+```
+
+This sets aside newly matched functions in `config/RFEE01/set_aside.json` so helpers do not duplicate
+work already in the pinned base.
+
+### 6. Commit
+
+Review `git status` and `git diff` across `public-base/` (and any `docs/public-base.md` count updates),
+then commit the pin update together with the `overlay/`, `overrides.json`, `rev0/patches/`, and
+`fallbacks/` adjustments.
 
 ## Limits
 

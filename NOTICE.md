@@ -35,3 +35,22 @@ The code and documents of this repository are dedicated to the public domain und
 
 Aurora, Dawn, SDL, LLVM-MinGW, decompdecomp, decomp-toolkit, objdiff and the SDK sources of the upstream
 decompilation keep their own licenses. This repository does not redistribute their code.
+
+### Upstream `lib/mhtri` audit
+
+In [Cenzo239/radiant-dawn-decomp](https://github.com/Cenzo239/radiant-dawn-decomp) (at the pinned commit
+`4a834219efed002d24d88dbf0085ffe55d7415da`, unchanged on `main` through `d3cba40c`), `lib/mhtri/` contains two
+files (`lib/mhtri/src/MIX/mix.c` and `lib/mhtri/src/MIX/mix.h`) without a local `LICENSE` file and is omitted
+from that repository's `README.md` credits list.
+
+- **Verified origin:** [InusualZ/mhtri-decomp](https://github.com/InusualZ/mhtri-decomp) (`src/MIX/mix.c` and
+  `src/MIX/mix.h`, commit `aa6e24aab0`), adapted in `radiant-dawn-decomp` to FE10's November 2006 SDK and
+  `lib/ogws` AX headers (documented in `lib/mhtri/src/MIX/mix.c` and `docs/LIB.md` upstream).
+- **Verified license:** [CC0 1.0 Universal](https://github.com/InusualZ/mhtri-decomp/blob/main/LICENSE)
+  (repository root `LICENSE`, SPDX `CC0-1.0`; neither `mix.c` nor `mix.h` carries a conflicting license or
+  copyright header).
+- **Scope in this repository:** Not redistributed here. In the PowerPC reference build
+  (`tools/public_base/public_retarget_run.py`), `lib/mhtri/src/MIX/mix.c` is linked as a matched library unit
+  (13/13 functions in upstream `config/RFEE01/units.json`). In the native Windows x64 build
+  (`tools/native/native_compile_public.py`), no file from `lib/mhtri/` is compiled or linked.
+- **Compatibility:** Compatible with this repository's CC0 1.0 license and public publication rules.

@@ -160,8 +160,11 @@ Tracked by playable milestones on GitHub. *Good first task* marks self-contained
   [Cenzo239/radiant-dawn-decomp#4](https://github.com/Cenzo239/radiant-dawn-decomp/pull/4).
 - [ ] Verify C fallback behavioural parity and investigate why matched functions stay linked as assembly
   ([#21](https://github.com/MisterPxl/FE10-Recompiled/issues/21)).
-- [ ] *Good first task:* check the license of `lib/mhtri` in the public project and document the upstream sync
-  process for both revisions ([#22](https://github.com/MisterPxl/FE10-Recompiled/issues/22)).
+- [x] *Good first task:* check the license of `lib/mhtri` in the public project and document the upstream sync
+  process for both revisions ([#22](https://github.com/MisterPxl/FE10-Recompiled/issues/22)). Verified
+  `lib/mhtri` (`src/MIX/mix.c`, `mix.h`) originates from `InusualZ/mhtri-decomp` (CC0 1.0, compatible; linked
+  in the PowerPC reference build only, not compiled in the native x64 build) and documented the upstream pin
+  sync procedure in [public-base.md](public-base.md) and [NOTICE.md](../NOTICE.md).
 
 ## Open decisions
 
