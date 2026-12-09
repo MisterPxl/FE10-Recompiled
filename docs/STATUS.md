@@ -8,11 +8,14 @@ As of December 2026. How to build and run: [BUILD.md](BUILD.md). Findings on FE1
 FE10 (RFEE01, revision 1) compiles for Windows x64, and its compiled `main` runs on a test bench. It reads the
 disc through Aurora, initialises the original sound stack, runs the game's process (proc) scripts and plays
 the opening movie without a fault, with colours verified against `gop.thp`. Scripted input (`wpad0 PLUS`) skips
-the movie and reaches the next scene, where the bench crashes in `fn_80291188` (`strcmp`, called from
-`fn_801194FC` / `fn_80109DF8`). No logo, title screen, menu, map or battle has been displayed yet. **The game
-is not playable.** The bench is not a finished program: 629 symbols are still unresolved, and each becomes a
-stub that stops the program when called. Nothing has been compared with a Wii or Dolphin run, except that a
-probe reads a real Dolphin save and writes it back byte for byte. macOS has not been tried.
+the movie and reaches the **title screen**, with the title background artwork rendering and the title BGM
+playing through `nw4r::snd` and the AX mixer. Around frame ~275, when the 3D title logo/emblem models
+(`EID_TITLE1`..`EID_TITLE3`) load, the bench crashes in `fn_80017FD0` (`GMatSet` `.gs` resource read as
+host-endian fields and native pointers, [#8](https://github.com/MisterPxl/FE10-Recompiled/issues/8)). No main
+menu, map or battle has been displayed yet. **The game is not playable.** The bench is not a finished program:
+629 symbols are still unresolved, and each becomes a stub that stops the program when called. Nothing has been
+compared with a Wii or Dolphin run, except that a probe reads a real Dolphin save and writes it back byte for
+byte. macOS has not been tried.
 
 A *probe* is a small program under `tools/` that tests one subsystem (`check_native_*`). The *bench*
 (`check_native_main_after_display.py`) links the whole game and runs `main`. "Runs" below means on one of
@@ -23,14 +26,14 @@ them; "verified" means compared with a named reference.
 | Area | State | Current blocking point |
 | --- | --- | --- |
 | Build (compile) | Done for Windows x64 | None (Windows x64); macOS untried |
-| Link | In progress | 629 unresolved symbols; no standalone executable |
-| Boot | Runs | Skips opening movie with scripted input, then crashes in `fn_80291188` (`fn_801194FC` / `fn_80109DF8`) |
-| Graphics | In progress | Logos not seen; two `GXEnd` vertex-size warnings per frame |
-| Audio | In progress | The game has not requested a sound yet; sound objects not ported |
-| Video (THP) | In progress | Opening movie colours verified against `gop.thp`; movie sound and pacing in the game not checked |
-| Saves | In progress | Save and load not reached in the game |
-| Input | In progress | Scripted `wpad0 PLUS` skips opening movie; real controller untried |
-| Game logic | In progress | Layout and ABI issues across the code |
+| Link | In progress | 629 unresolved symbols; no standalone executable ([#17](https://github.com/MisterPxl/FE10-Recompiled/issues/17)) |
+| Boot & Title | Runs to title screen | Title background & BGM work; crashes at frame ~275 loading 3D logo `GMatSet` in `fn_80017FD0` ([#8](https://github.com/MisterPxl/FE10-Recompiled/issues/8)) |
+| Graphics | In progress | `GMatSet` (`.gs`) layout ([#8](https://github.com/MisterPxl/FE10-Recompiled/issues/8)); boot logos missing; two `GXEnd` warnings per frame ([#10](https://github.com/MisterPxl/FE10-Recompiled/issues/10)) |
+| Audio | In progress | Title BGM plays via `nw4r::snd` + AX mixer; menu SFX, looping/stereo streams & THP audio unverified ([#18](https://github.com/MisterPxl/FE10-Recompiled/issues/18)) |
+| Video (THP) | In progress | Opening movie colours verified against `gop.thp`; movie sound and pacing in the game not checked ([#18](https://github.com/MisterPxl/FE10-Recompiled/issues/18)) |
+| Saves | In progress | Save and load not reached in the game ([#14](https://github.com/MisterPxl/FE10-Recompiled/issues/14)) |
+| Input | In progress | Scripted `wpad0 PLUS` skips opening movie; real controller/keyboard untried ([#9](https://github.com/MisterPxl/FE10-Recompiled/issues/9)) |
+| Game logic | In progress | Layout and ABI issues across the code ([#7](https://github.com/MisterPxl/FE10-Recompiled/issues/7), [#12](https://github.com/MisterPxl/FE10-Recompiled/issues/12)) |
 
 - **Build.** All 2,903 translation units compile with LLVM-MinGW clang, with 0 errors: the per-function game
   sources of the public base (`TARGET_PC=1`, `FE10_NONMATCHING`) and library sources from `lib/` (audio SDK,
@@ -51,8 +54,9 @@ them; "verified" means compared with a named reference.
 - **Audio.** The original AX, AXFX, DSP and nw4r snd code runs on a silent fake DSP plus the AX mixer of
   Recharged (CC0, `native-port/ax_mixer/`), with host output. In a probe, disc sounds and a stream played
   through nw4r match a model of the mixer exactly and an independent ADPCM decoding within 2.63 LSB. On the
-  bench, the game requested no sound before the movie. `SoundArchivePlayer` is an approximation: 30 of its 32
-  functions are byte-identical to FE10.
+  bench, the title BGM now plays through `nw4r::snd` and the AX mixer via native `SndCfg`/`SndPlay`
+  handling (`native_audio_lifecycle.h` / `nw4r_sound_objects.cpp`). `SoundArchivePlayer` is an
+  approximation: 30 of its 32 functions are byte-identical to FE10.
 - **Video (THP).** The game's own movie player is compiled with an overlay, on Aurora's decoders with the
   console's quarter IDCT. In a probe, two disc movies play to the end: sound identical to a transcription of the
   SDK's `THPAudioDecode`, images about 50 dB from an exact JPEG decoding. In the game, movie sound and pacing
@@ -85,77 +89,79 @@ them; "verified" means compared with a named reference.
 
 ## Open tasks
 
-In priority order. The immediate priorities are tracked in the
-[Next Objectives milestone](https://github.com/MisterPxl/FE10-Recompiled/milestone/1)
-([#5](https://github.com/MisterPxl/FE10-Recompiled/issues/5),
-[#7](https://github.com/MisterPxl/FE10-Recompiled/issues/7),
-[#2](https://github.com/MisterPxl/FE10-Recompiled/issues/2)). *Good first task* marks self-contained items.
+Tracked by playable milestones on GitHub. *Good first task* marks self-contained items.
 
-**1. Get past the opening movie**
+**1. [M1: Title Screen & Main Menu](https://github.com/MisterPxl/FE10-Recompiled/milestone/2)**
 
 - [x] Fix the movie's colours, channel by channel against the reference of `check_native_thp_player`
   ([#5](https://github.com/MisterPxl/FE10-Recompiled/issues/5)). Fixed by patching fallback `fn_80021EF8` and
   `fn_8002230C` to share the `lbl_803BF878`..`lbl_803BFAD8` GX state cache symbols with `fn_80021754.c`.
-- [ ] Run the bench past the movie with scripted inputs and captures; fix the next blocker (`fn_80291188` /
-  `strcmp` crash from `fn_801194FC` <- `fn_80109DF8` right after skipping the movie with `wpad0 PLUS`).
-- [ ] Explain the two `GXEnd` warnings per frame and the missing logos.
+- [x] Reach the title screen past the opening movie skip with title background rendering and title BGM playing
+  through `nw4r::snd` + AX mixer (`ModelDef`, archive FE query offsets, Window `Layout`/`Part` `.cms` views,
+  `SndCfg`/`SndPlay`, and `TitleProc` `ModelProc`/`ModelData` x64 offsets).
+- [ ] Fix `GMatSet` (`.gs`) big-endian layout and 3D title logo loading (`fn_80017FD0` crash around frame ~275,
+  [#8](https://github.com/MisterPxl/FE10-Recompiled/issues/8)).
+- [ ] *Good first task:* validate real controller & keyboard input (`FE10_WINDOW=1`), map Wii Remote B, and
+  audit `KPADStatus` ([#9](https://github.com/MisterPxl/FE10-Recompiled/issues/9)).
+- [ ] Fix the two per-frame `GXEnd` vertex-size warnings and missing boot logos
+  ([#10](https://github.com/MisterPxl/FE10-Recompiled/issues/10)).
+- [ ] Navigate from the Title Screen into a working Main Menu
+  ([#11](https://github.com/MisterPxl/FE10-Recompiled/issues/11)).
 
-**2. Correctness across the code**
+**2. [M2: Saves, New Game & Core x64 Correctness](https://github.com/MisterPxl/FE10-Recompiled/milestone/3)**
 
-- [ ] Apply the bit-field decision ([AGENTS.md](../AGENTS.md)): finish and plug in `native_bitfield_overlay.py`
-  and `native_bitfield_exceptions_overlay.py` (written, unplugged), then rerun the bit-field, save,
-  Dolphin-save, NAND, proc-payload and display probes and the bench
+- [ ] Apply the bit-field decision ([AGENTS.md](../AGENTS.md)) and finish `native_odr_overlay.py`: plug in
+  `native_bitfield_overlay.py`, `native_bitfield_exceptions_overlay.py`, and `native_odr_overlay.py`, reach
+  zero unexplained collisions, and rerun all probes and the bench
   ([#7](https://github.com/MisterPxl/FE10-Recompiled/issues/7)).
-- [ ] Finish `native_odr_overlay.py` (written, never plugged in). Types used by a fallback must stay shared
-  (`LogE::clear` broke). Reach zero unexplained collisions (`Col::operator=`, `Slot::operator=`), then decide on
-  removing `native_unit_slot_overlay.py` ([#7](https://github.com/MisterPxl/FE10-Recompiled/issues/7)).
-- [ ] Extend `native_float_abi_inventory.py` from bridge calls to calls between game functions (decided: after
-  the movie colours and the missing GX exports).
-- [ ] Convert the 40 remaining proc data groups, and procs with a Wii `pad[0x30]` header, as they are reached.
-- [ ] Place the remaining DOL tables as needed: 49 static constructors, 414 virtual tables, 375 mixed tables.
+- [ ] Extend `native_float_abi_inventory.py` from bridge calls to calls between game functions
+  ([#12](https://github.com/MisterPxl/FE10-Recompiled/issues/12)).
+- [ ] Saves in the game: create, reload, load a Dolphin save; run the unverified sections; identify the
+  0x1000-byte block `a70` ([#14](https://github.com/MisterPxl/FE10-Recompiled/issues/14)).
+- [ ] Remaining GX exports: `GXSetTevColor`, `GXSetArray`/`GXSetVtx*v` (byte order), display lists
+  (`fn_80018888`), `GXCopyTex` prototype, `GXSetCurrentGXThread`; `fn_8014348C` and two fallbacks passing a
+  pointer to `GXSetTevKColor` ([#16](https://github.com/MisterPxl/FE10-Recompiled/issues/16)).
+- [ ] Audio & THP verification: menu SFX, stereo/looping streams, THP movie audio and pacing in-game,
+  `SeqSound::SetChannelPriority`, effects, MIX and SEQ/SYN, mixer CPU cost
+  ([#18](https://github.com/MisterPxl/FE10-Recompiled/issues/18)).
+- [ ] Smaller gaps: libm differs from fdlibm in the last bit; SC returns only the language (English);
+  `dictionaryF.bin` is opened under English; ROM font ANSI only; bytes after a file's end read as zeros;
+  `mtx44.c` rounding not compared with the console.
 
-**3. Reproducible build** ([BUILD.md](BUILD.md))
+**3. [M3: First Playable Chapter (Prologue)](https://github.com/MisterPxl/FE10-Recompiled/milestone/4)**
+
+- [ ] Convert the 40 remaining proc data groups, procs with a Wii `pad[0x30]` header, and remaining DOL tables
+  as reached: 49 static constructors, 414 virtual tables, 375 mixed tables
+  ([#13](https://github.com/MisterPxl/FE10-Recompiled/issues/13)).
+- [ ] Reach and play the Prologue (Part 1: Under Gray Skies) end-to-end: map, dialogues, combat, chapter clear,
+  and post-chapter save ([#15](https://github.com/MisterPxl/FE10-Recompiled/issues/15)).
+
+**4. [M4: Standalone Executable, Validation & macOS](https://github.com/MisterPxl/FE10-Recompiled/milestone/5)** ([BUILD.md](BUILD.md))
 
 - [x] Rebuild the fallback lot in one command from a fresh clone, without the private workshop (`public-base/fallbacks/` + `native_fallbacks.py`).
 - [x] Script the DOL label inventory and layout measurements the link reuses (`tools/native/dol/native_dol_generate.py`).
 - [x] *Good first task:* make the hard-coded paths of the `run_native_*.ps1` launchers parameters (`native_env.ps1` + optional `.local/native-config.ps1`).
 - [x] *Good first task:* record the Aurora bridge configure command and add a Python requirements file (`build_aurora_bridge.ps1`, `requirements.txt`).
 - [x] Document the reference toolchain install in `.tools/decomp-toolchains/` ([BUILD.md](BUILD.md)).
-- [ ] Produce a game executable that is not the bench.
-
-**4. Subsystems**
-
-- [ ] Audio, first game sound (read from code, not run): sound object virtual tables (`lbl_80391180` to
-  `lbl_80391888`) unresolved, Wii-sized sound objects in `fn_80251838.cpp`, inconsistent prototypes of
-  `fn_80251838`, `SeqSound::SetChannelPriority` unresolved. Then stereo and looping streams, effects, MIX and
-  SEQ/SYN (not compiled), mixer CPU cost.
-- [ ] Saves in the game: create, reload, load a Dolphin save; run the unverified sections; type of the
-  0x1000-byte block `a70`.
-- [ ] GX exports: `GXSetTevColor`, `GXSetArray`/`GXSetVtx*v` (byte order), display lists (`fn_80018888`),
-  `GXCopyTex` prototype, `GXSetCurrentGXThread`; `fn_8014348C` and two fallbacks pass a pointer to `GXSetTevKColor`.
 - [x] *Good first task:* implement `fn_80291CEC`, `rand`, `vsprintf` and `fprintf` in the native C library
   layer, with cases in `check_native_msl`.
-- [ ] Input: try a real controller with `FE10_WINDOW=1`; check the `KPADStatus` layout.
-- [ ] Smaller gaps: libm differs from fdlibm in the last bit; SC returns only the language (English);
-  `dictionaryF.bin` is opened under English; ROM font ANSI only; bytes after a file's end read as zeros;
-  `mtx44.c` rounding not compared with the console.
+- [ ] Produce a standalone Windows x64 game executable outside the bench
+  ([#17](https://github.com/MisterPxl/FE10-Recompiled/issues/17)).
+- [ ] Compare with Dolphin (boot, movie, menus, saves, Prologue) and list timing/frame-pacing dependencies
+  ([#19](https://github.com/MisterPxl/FE10-Recompiled/issues/19)).
+- [ ] macOS ARM64: bring up the native build with Aurora Metal and verify the reference chain on macOS
+  ([#20](https://github.com/MisterPxl/FE10-Recompiled/issues/20)).
 
-**5. Validation and platforms**
+**5. [Decompilation & Fallbacks](https://github.com/MisterPxl/FE10-Recompiled/milestone/6)** *(parallel track)*
 
-- [ ] Compare with Dolphin: boot, movie, menus, saves, then a full playthrough.
-- [ ] List timing dependencies (frame rate, simulation pacing) before changing any.
-- [ ] macOS ARM64: native build never tried; the reference chain's macOS path never run.
-
-**6. Decompilation**
-
-- [ ] Update from upstream regularly; rerun the chain for both revisions.
-- [ ] Check that the C fallbacks behave like the original (exactness not required).
 - [ ] Match the remaining 258 functions (`public-base/overlay/`, one file per function, or upstream in
   [Cenzo239/radiant-dawn-decomp](https://github.com/Cenzo239/radiant-dawn-decomp);
   [#2](https://github.com/MisterPxl/FE10-Recompiled/issues/2)). 28 of our files are offered in
   [Cenzo239/radiant-dawn-decomp#4](https://github.com/Cenzo239/radiant-dawn-decomp/pull/4).
-- [ ] Find why some functions with an exact source stay linked as assembly.
-- [ ] Check the license of `lib/mhtri` in the public project.
+- [ ] Verify C fallback behavioural parity and investigate why matched functions stay linked as assembly
+  ([#21](https://github.com/MisterPxl/FE10-Recompiled/issues/21)).
+- [ ] *Good first task:* check the license of `lib/mhtri` in the public project and document the upstream sync
+  process for both revisions ([#22](https://github.com/MisterPxl/FE10-Recompiled/issues/22)).
 
 ## Open decisions
 

@@ -18,24 +18,42 @@ The game is **not playable yet**. As of December 2026, on Windows x64:
 
 - The reconstructed game code compiles for x64 with clang (LLVM-MinGW) and links with the platform layer and
   Aurora. Symbols that are still missing are stubbed by the bench.
-- The bench boots the game, runs its process scripts and plays the opening movie (colours still wrong).
+- The bench boots the game, runs its process scripts, plays the opening movie with verified colours, and
+  reaches the **title screen** with background artwork rendering and title BGM playing through `nw4r::snd` +
+  the AX mixer.
 - Saves use the console's byte layout, so existing Wii or Dolphin saves are meant to load.
-- Audio, the remaining graphics paths, menus, maps and battles are in progress or not reached. Nothing has
-  been checked against a Wii or Dolphin run yet. Nothing has been tried on macOS.
+- The current blocker is loading the 3D title logo models (`GMatSet` `.gs` big-endian layout in
+  `fn_80017FD0`, [#8](https://github.com/MisterPxl/FE10-Recompiled/issues/8)). Menus, maps and battles are
+  not reached yet, and macOS has not been tried.
 
 Details, open tasks and good first tasks: [docs/STATUS.md](docs/STATUS.md).
 
-## Next objectives
+## Roadmap & Milestones
 
-Tracked in the [Next Objectives milestone](https://github.com/MisterPxl/FE10-Recompiled/milestone/1) (pinned on
-the Issues tab):
+Work is organised into playable milestones on GitHub:
 
-1. **Opening movie & boot progression (port):**
-   [#5 — Fix red-magenta colour cast in the opening movie](https://github.com/MisterPxl/FE10-Recompiled/issues/5)
-2. **Cross-codebase x64 correctness (port):**
-   [#7 — Finish and plug in the bit-field and ODR overlays](https://github.com/MisterPxl/FE10-Recompiled/issues/7)
-3. **Decompilation:**
-   [#2 — Match the remaining 258 game functions (RFEE01 rev1 / rev0)](https://github.com/MisterPxl/FE10-Recompiled/issues/2)
+1. **[M1: Title Screen & Main Menu](https://github.com/MisterPxl/FE10-Recompiled/milestone/2)** —
+   3D title logo (`GMatSet`, [#8](https://github.com/MisterPxl/FE10-Recompiled/issues/8)), real
+   controller/keyboard input ([#9](https://github.com/MisterPxl/FE10-Recompiled/issues/9)), boot logos &
+   `GXEnd` warnings ([#10](https://github.com/MisterPxl/FE10-Recompiled/issues/10)), and reaching the Main
+   Menu ([#11](https://github.com/MisterPxl/FE10-Recompiled/issues/11)).
+2. **[M2: Saves, New Game & Core x64 Correctness](https://github.com/MisterPxl/FE10-Recompiled/milestone/3)** —
+   Bit-field and ODR overlays ([#7](https://github.com/MisterPxl/FE10-Recompiled/issues/7)), game-to-game
+   float ABI ([#12](https://github.com/MisterPxl/FE10-Recompiled/issues/12)), in-game saves & Dolphin
+   compatibility ([#14](https://github.com/MisterPxl/FE10-Recompiled/issues/14)), remaining GX exports
+   ([#16](https://github.com/MisterPxl/FE10-Recompiled/issues/16)), and audio/THP verification
+   ([#18](https://github.com/MisterPxl/FE10-Recompiled/issues/18)).
+3. **[M3: First Playable Chapter (Prologue)](https://github.com/MisterPxl/FE10-Recompiled/milestone/4)** —
+   Remaining proc data groups & DOL tables ([#13](https://github.com/MisterPxl/FE10-Recompiled/issues/13))
+   and playing the Prologue end-to-end ([#15](https://github.com/MisterPxl/FE10-Recompiled/issues/15)).
+4. **[M4: Standalone Executable, Validation & macOS](https://github.com/MisterPxl/FE10-Recompiled/milestone/5)** —
+   Standalone Windows executable ([#17](https://github.com/MisterPxl/FE10-Recompiled/issues/17)), Dolphin
+   comparison & timing audit ([#19](https://github.com/MisterPxl/FE10-Recompiled/issues/19)), and macOS ARM64
+   bring-up ([#20](https://github.com/MisterPxl/FE10-Recompiled/issues/20)).
+5. **[Decompilation & Fallbacks](https://github.com/MisterPxl/FE10-Recompiled/milestone/6)** *(parallel track)* —
+   Match the remaining 258 game functions ([#2](https://github.com/MisterPxl/FE10-Recompiled/issues/2)),
+   verify C fallback parity ([#21](https://github.com/MisterPxl/FE10-Recompiled/issues/21)), and audit
+   `lib/mhtri` / upstream sync ([#22](https://github.com/MisterPxl/FE10-Recompiled/issues/22)).
 
 ## How it works
 
