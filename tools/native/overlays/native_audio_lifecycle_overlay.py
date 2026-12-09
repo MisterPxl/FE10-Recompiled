@@ -24,6 +24,7 @@ def audio_lifecycle_edits(edit):
     sound_cleanup_edits(edit)
     sound_mutex_edits(edit)
     sound_thread_edits(edit)
+    sound_player_edits(edit)
 
     for name in ('8024CF54', '80257CC8', '802577F8', '80259718'):
         path = AUDIO / f'fn_{name}.cpp'
@@ -272,3 +273,230 @@ def sound_group_label_edits(edit):
          'fn_802AD3C0(sGroups, fe10_record_label(p)) /* TARGET_PC: Wii sMutex + 0xFC is sGroups */')
     edit(path, 'fn_802AD3C0(sGroups, fn_80077064(name)[1])',
          'fn_802AD3C0(sGroups, fe10_record_label(fn_80077064(name)))')
+
+
+def sound_player_edits(edit):
+    """Rewrite SndCfg (big-endian registry record) and SndPlay (native vtable, 8-byte SoundHandle,
+    and fe10_sound_startable) in fn_80251838.cpp."""
+    path = AUDIO / 'fn_80251838.cpp'
+    edit(path, '#include "game/rS_8023FD30/sndmgr.h"',
+         '#include "game/rS_8023FD30/sndmgr.h"\n' + LAYOUT)
+    edit(path, '''struct SndCfg {
+    const char* name;
+    u8 pad04[4];
+    u8 type;
+    u8 pad09;
+    s16 v0A;
+    s8 v0C;
+    u8 pad0D[8];
+    s8 limit;      /* +0x15 */
+    s16 rndA;      /* +0x16 */
+    s16 rndB;      /* +0x18 */
+    s8 v1A;
+    s8 v1B;
+    u16 v1C;
+};''', '''struct Fe10SndBeStr {
+    u8 raw[4];
+    operator const char*() const { return (const char*)fe10_p32(fe10_ld32(raw)); }
+};
+struct Fe10SndBeS16 {
+    u8 raw[2];
+    operator s16() const { return (s16)(((u16)raw[0] << 8) | raw[1]); }
+};
+struct Fe10SndBeU16 {
+    u8 raw[2];
+    operator u16() const { return (u16)(((u16)raw[0] << 8) | raw[1]); }
+};
+struct SndCfg {
+    Fe10SndBeStr name;   /* +0x00 */
+    Fe10SndBeStr label;  /* +0x04 */
+    u8 type;             /* +0x08 */
+    u8 pad09;
+    Fe10SndBeS16 v0A;    /* +0x0A */
+    s8 v0C;              /* +0x0C */
+    u8 pad0D[8];
+    s8 limit;            /* +0x15 */
+    Fe10SndBeS16 rndA;   /* +0x16 */
+    Fe10SndBeS16 rndB;   /* +0x18 */
+    s8 v1A;              /* +0x1A */
+    s8 v1B;              /* +0x1B */
+    Fe10SndBeU16 v1C;    /* +0x1C */
+};
+typedef char fe10_sndcfg_size_check[sizeof(SndCfg) == 0x1E ? 1 : -1];
+extern "C" void fn_8030E3F4(void*, void*);''')
+    edit(path, '''class SndPlay {
+public:
+    virtual void destroy(int);
+    virtual void v0C();
+    virtual int isActive();    /* +0x10 */
+    virtual void v14();
+    virtual void v18();
+    virtual void v1C();
+    virtual void start(s32);    /* +0x20 */
+    virtual void stop(s32);    /* +0x24 */
+    virtual void v28();
+    virtual void v2C();
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3C();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48f();
+    virtual void v4C();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58f();
+    virtual void v5C();
+    virtual void v60f();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6C();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7C();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8C();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9C();
+    virtual void vA0();
+    virtual void vA4();
+    virtual void vA8();
+    virtual void vAC();
+    virtual void setArg(void*);   /* +0xB0 */
+    void* groups;
+    void* mgr;
+    SndCfg* cfg;
+    u32 v10, v14f;
+    f32 a0, a1, a2, a3;
+    f32 b0, b1, b2, b3, b4, b5;
+    f32 vol;
+    f32 pan;
+    s8 v48;
+    s8 countdown;
+    u8 pad4A[6];
+    s64 time;
+    u32 v58;
+    u32 handle;
+    u8 v60[0x10];
+};''', '''extern "C" void* lbl_804CBFDC;
+class SndPlay {
+public:
+    virtual void destroy(int freeSelf) {
+        fe10_sound_handle_detach(&handle);
+        if (freeSelf & 1) {
+            fn_8030E3F4(lbl_804CBFDC, this);
+        }
+    }
+    virtual void v0C() {}
+    virtual int isActive() { return handle != 0; }
+    virtual void v14() {}
+    virtual void v18() {}
+    virtual void v1C() {}
+    virtual void start(s32) { fe10_sound_handle_start(&handle); }
+    virtual void stop(s32 fade) { fe10_sound_handle_stop(&handle, fade); }
+    virtual void v28() {}
+    virtual void v2C() {}
+    virtual void v30() {}
+    virtual void v34() {}
+    virtual void v38() {}
+    virtual void v3C() {}
+    virtual void v40() {}
+    virtual void v44() {}
+    virtual void v48f() {}
+    virtual void v4C() {}
+    virtual void v50() {}
+    virtual void v54() {}
+    virtual void v58f() {}
+    virtual void v5C() {}
+    virtual void v60f() {}
+    virtual void v64() {}
+    virtual void v68() {}
+    virtual void v6C() {}
+    virtual void v70() {}
+    virtual void v74() {}
+    virtual void v78() {}
+    virtual void v7C() {}
+    virtual void v80() {}
+    virtual void v84() {}
+    virtual void v88() {}
+    virtual void v8C() {}
+    virtual void v90() {}
+    virtual void v94() {}
+    virtual void v98() {}
+    virtual void v9C() {}
+    virtual void vA0() {}
+    virtual void vA4() {}
+    virtual void vA8() {}
+    virtual void vAC() {}
+    virtual void setArg(void*) {}
+    virtual void vB4() {}
+    virtual void vB8() {}
+    virtual void update(int) {}
+    virtual void vC0() {}
+    virtual void vC4() {}
+    virtual void vC8() {}
+    virtual void vCC() {}
+    void* groups;
+    void* mgr;
+    SndCfg* cfg;
+    u32 v10, v14f;
+    f32 a0, a1, a2, a3;
+    f32 b0, b1, b2, b3, b4, b5;
+    f32 vol;
+    f32 pan;
+    s8 v48;
+    s8 countdown;
+    u8 pad4A[6];
+    s64 time;
+    u32 v58;
+    void* handle;
+    u8 v60[0x100];
+};''')
+    edit(path, 'u32 fn_802AD3B0(void*, u32);', 'u32 fn_802AD3B0(void*, const char*);')
+    edit(path, '    *(void**)p = lbl_80391780; \\',
+         '    { SndPlay fe10_vptr_init; __builtin_memcpy(p, &fe10_vptr_init, sizeof(void*)); } \\')
+    edit(path, '''        p = (SndPlay*)fn_8030E344(lbl_804CBFDC, 0x60, 0x20); \\
+    } \\
+    if (p != 0) { \\
+        OBJ_BASE() \\
+        *(void**)p = vt; \\
+        { \\
+            SndGuard g2(sMutex); \\
+            u32 id = fn_802AD3B0(sGroups, *(u32*)((u8*)p->cfg + 4)); \\
+            if (id != 0xFFFFFFFF) { \\
+                fn_802B22B4((u8*)p->mgr + 0xC, &p->handle, id, 0); \\''',
+         '''        p = (SndPlay*)fn_8030E344(lbl_804CBFDC, sizeof(SndPlay), 0x20); \\
+    } \\
+    if (p != 0) { \\
+        OBJ_BASE() \\
+        (void)(vt); \\
+        { \\
+            SndGuard g2(sMutex); \\
+            u32 id = fn_802AD3B0(sGroups, p->cfg->label); \\
+            if (id != 0xFFFFFFFF) { \\
+                fn_802B22B4(fe10_sound_startable(p->mgr), &p->handle, id, 0); \\''')
+    edit(path, '''            p = (SndPlay*)heapAlloc(0xE0); \\
+            if (p != 0) { \\
+                OBJ_BASE() \\
+                *(void**)p = lbl_80391180; \\
+                fn_802AB9E4(p->v60, sEffect, sMember60); \\
+                { \\
+                    SndGuard g2(sMutex); \\
+                    u32 id = fn_802AD3B0(sGroups, *(u32*)((u8*)p->cfg + 4)); \\
+                    if (id != 0xFFFFFFFF) { \\
+                        fn_802B22B4(p->v60, &p->handle, id, 0); \\''',
+         '''            p = (SndPlay*)heapAlloc(sizeof(SndPlay)); \\
+            if (p != 0) { \\
+                OBJ_BASE() \\
+                fn_802AB9E4(p->v60, sEffect, sMember60); \\
+                { \\
+                    SndGuard g2(sMutex); \\
+                    u32 id = fn_802AD3B0(sGroups, p->cfg->label); \\
+                    if (id != 0xFFFFFFFF) { \\
+                        fn_802B22B4(fe10_sound_startable(p->mgr), &p->handle, id, 0); \\''')

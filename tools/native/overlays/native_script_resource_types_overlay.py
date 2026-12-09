@@ -195,6 +195,109 @@ void* fn_80075FB4''')
     }
 #endif''')
 
+    # The table loaders decode 32-bit big-endian window offsets via Rd() / fn_80109A88(),
+    # but their callees expect host pointers.
+    job_loader = TABLES / 'fn_8010A2FC.cpp'
+    edit(job_loader, 'void fn_801115A8(void* p, p32arg v);', 'void fn_801115A8(void* p, const char* v);')
+    edit(job_loader, 'void fn_8011AEA0(void* p, p32arg id, int a, int b);', 'void fn_8011AEA0(void* p, void* id, int a, int b);')
+    edit(job_loader, 'void fn_8011097C(void* p, p32arg v);', 'void fn_8011097C(void* p, const char* v);')
+    edit(job_loader, 'void fn_80076D48(p32arg v, void* p);', 'void fn_80076D48(const char* v, void* p);')
+    edit(job_loader, 'fn_801115A8(j + 0xB8, W(j, 0xE8));',
+         'fn_801115A8(j + 0xB8, (const char*)fe10_p32(W(j, 0xE8)));')
+    edit(job_loader, 'fn_801115A8(j + 0xD0, Rd(q));',
+         'fn_801115A8(j + 0xD0, (const char*)fe10_p32(Rd(q)));')
+    edit(job_loader, 'fn_8011AEA0(j + 0x24, Rd(q), 1, 0);',
+         'fn_8011AEA0(j + 0x24, fe10_p32(Rd(q)), 1, 0);')
+    edit(job_loader, 'fn_8011097C(j + 0xEE, Rd(q));',
+         'fn_8011097C(j + 0xEE, (const char*)fe10_p32(Rd(q)));')
+    edit(job_loader, 'fn_80076D48(W(j, 0), j);',
+         'fn_80076D48((const char*)fe10_p32(W(j, 0)), j);')
+
+    item_loader = TABLES / 'fn_8010A958.cpp'
+    edit(item_loader, 'void fn_8011097C(void* p, p32arg v);', 'void fn_8011097C(void* p, const char* v);')
+    edit(item_loader, 'void fn_80076D48(p32arg v, void* p);', 'void fn_80076D48(const char* v, void* p);')
+    edit(item_loader, 'u8 fn_8010F73C(p32arg);', 'u8 fn_8010F73C(const char*);')
+    edit(item_loader, 'u16 fn_801112A8(p32arg);', 'u16 fn_801112A8(const char*);')
+    edit(item_loader, 'void fn_8010FFFC(void*, p32arg);', 'void fn_8010FFFC(void*, const char*);')
+    edit(item_loader, 'u8 fn_8010F988(p32arg);', 'u8 fn_8010F988(const char*);')
+    edit(item_loader, 'B(j, 0x12) = fn_8010F73C(Rd(s));',
+         'B(j, 0x12) = fn_8010F73C((const char*)fe10_p32(Rd(s)));')
+    edit(item_loader, 'B(j, 0x13) = fn_8010F73C(Rd(s));',
+         'B(j, 0x13) = fn_8010F73C((const char*)fe10_p32(Rd(s)));')
+    edit(item_loader, 'H(j, 0x18) = fn_801112A8(Rd(s));',
+         'H(j, 0x18) = fn_801112A8((const char*)fe10_p32(Rd(s)));')
+    edit(item_loader, 'for (k = 0; k < nA; k++) fn_8010FFFC(j, Rd(q));',
+         'for (k = 0; k < nA; k++) fn_8010FFFC(j, (const char*)fe10_p32(Rd(q)));')
+    edit(item_loader, 'for (nA = 0; nA < nB; nA++) fn_8011097C(j + 0xC, Rd(q));',
+         'for (nA = 0; nA < nB; nA++) fn_8011097C(j + 0xC, (const char*)fe10_p32(Rd(q)));')
+    edit(item_loader, 'B(j, 0x14) = fn_8010F988(W(j, 0));',
+         'B(j, 0x14) = fn_8010F988((const char*)fe10_p32(W(j, 0)));')
+    edit(item_loader, 'fn_80076D48(W(j, 0), j);',
+         'fn_80076D48((const char*)fe10_p32(W(j, 0)), j);')
+
+    triangle_loader = TABLES / 'fn_80108660.cpp'
+    edit(triangle_loader, 'u8 fn_8010F73C(p32arg s); /* host: s is a 32-bit window offset */',
+         'u8 fn_8010F73C(const char* s);')
+    edit(triangle_loader, 't->a = fn_8010F73C(fn_80109A88(&s));',
+         't->a = fn_8010F73C((const char*)fe10_p32(fn_80109A88(&s)));')
+    edit(triangle_loader, 't->b = fn_8010F73C(fn_80109A88(&s));',
+         't->b = fn_8010F73C((const char*)fe10_p32(fn_80109A88(&s)));')
+
+    # dictionary.bin and dictionaryF.bin store big-endian counts and Wii-sized records (0x8, 0x14, 0x18, 0x10).
+    dict_loader = TABLES.parent / 'rN_8025EEF0/fn_802639D0.cpp'
+    edit(dict_loader, '''        c1 = (int*)(t0 + *raw);
+        t1 = (Dict14*)(c1 + 1);
+        lbl_804306E8.cnt1 = c1;
+        lbl_804306E8.t1 = t1;
+        c2 = (int*)(t1 + *c1);
+        t2 = (Dict18*)(c2 + 1);
+        lbl_804306E8.cnt2 = c2;
+        lbl_804306E8.t2 = t2;
+        c3 = (int*)(t2 + *c2);
+        t3 = (Dict10*)(c3 + 1);
+        lbl_804306E8.cnt3 = c3;
+        lbl_804306E8.t3 = t3;
+        c4 = (int*)(t3 + *c3);''', '''        c1 = (int*)((u8*)t0 + fe10_ld32(raw) * 0x8);
+        t1 = (Dict14*)(c1 + 1);
+        lbl_804306E8.cnt1 = c1;
+        lbl_804306E8.t1 = t1;
+        c2 = (int*)((u8*)t1 + fe10_ld32(c1) * 0x14);
+        t2 = (Dict18*)(c2 + 1);
+        lbl_804306E8.cnt2 = c2;
+        lbl_804306E8.t2 = t2;
+        c3 = (int*)((u8*)t2 + fe10_ld32(c2) * 0x18);
+        t3 = (Dict10*)(c3 + 1);
+        lbl_804306E8.cnt3 = c3;
+        lbl_804306E8.t3 = t3;
+        c4 = (int*)((u8*)t3 + fe10_ld32(c3) * 0x10);''')
+    edit(dict_loader, '''        c1 = (int*)(t0 + *raw);
+        t1 = (DictF8*)(c1 + 1);
+        lbl_80430710.cnt2 = c1;
+        lbl_80430710.tbl2 = t1;
+        c2 = (int*)(t1 + *c1);
+        t2 = (DictF8*)(c2 + 1);
+        lbl_80430710.cnt3 = c2;
+        lbl_80430710.tbl3 = t2;
+        c3 = (int*)(t2 + *c2);''', '''        c1 = (int*)((u8*)t0 + fe10_ld32(raw) * 0x8);
+        t1 = (DictF8*)(c1 + 1);
+        lbl_80430710.cnt2 = c1;
+        lbl_80430710.tbl2 = t1;
+        c2 = (int*)((u8*)t1 + fe10_ld32(c1) * 0x8);
+        t2 = (DictF8*)(c2 + 1);
+        lbl_80430710.cnt3 = c2;
+        lbl_80430710.tbl3 = t2;
+        c3 = (int*)((u8*)t2 + fe10_ld32(c2) * 0x8);''')
+
+    # Title screen procs access ModelProc::d at +0x30 (x64 FE10_PROC_PAYLOAD_OFFSET) and ModelData
+    # fields shifted by +4 because ModelData::h is an 8-byte pointer.
+    for name in ('fn_8026B96C.cpp', 'fn_8026BBE8.cpp'):
+        title_file = GAME / 'rN_8025EEF0' / name
+        edit(title_file,
+             'struct Wf { u8 pad0[8]; s16 m8; u8 padA[6]; u8 m10; u8 pad11[7]; u32 m18; };\n'
+             'struct Obj { u8 pad[0x30]; Wf* m30; };',
+             'struct Wf { u8 pad0[0xC]; s16 m8; u8 padA[6]; u8 m10; u8 pad11[7]; u32 m18; };\n'
+             'struct Obj { u8 pad[FE10_PROC_PAYLOAD_OFFSET]; Wf* m30; };')
+
 
 def unit_event_calls(edit: Edit) -> None:
     region = GAME / 'rK_800CF8BC'

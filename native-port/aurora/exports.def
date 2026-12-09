@@ -162,6 +162,7 @@ EXPORTS
     fn_80305E40
     fn_80305FC4
     fn_80306018
+    fn_8030604C
     fn_80306054
     GXInitTexObj=fn_80305A40
     GXInitTexObjLOD=fn_80305C94

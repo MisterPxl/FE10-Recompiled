@@ -1,11 +1,86 @@
 --- a/src/game/rP_80105B04/equiv/fn_80109DF8.cpp
 +++ b/src/game/rP_80105B04/equiv/fn_80109DF8.cpp
-@@ -108,7 +108,7 @@
-         fn_801115A8(j + 0x32, Rd(q));
+@@ -22,24 +22,25 @@
+ void fn_80118DF4(void* p);
  #if TARGET_PC
-         /* lbl_804CA4DC points into the DOL data (outside the window): pass the pointer */
--        if (fl) fn_8011AEA0(j + 0x4C, lbl_804CA4DC, 0, 2);
-+        if (fl) fn_8011AEA0(j + 0x4C, FE10_PTRINT(lbl_804CA4DC), 0, 2);
+ /* Host: pointer arguments the callers pass as 32-bit window offsets */
+-void fn_801115A8(void* p, p32arg v);
++void* fe10_native_ptr32_decode(u32 offset);
++void fn_801115A8(void* p, const char* v);
  #else
+ void fn_801115A8(void* p, u32 v);
+ #endif
+ void fn_80119358(void* p, int i, u8 a, int b);
+ #if TARGET_PC
+-void fn_8011AEA0(void* p, p32arg id, int a, int b);
++void fn_8011AEA0(void* p, void* id, int a, int b);
+ #else
+ void fn_8011AEA0(void* p, u32 id, int a, int b);
+ #endif
+ #if TARGET_PC
+-void fn_8011097C(void* p, p32arg v);
++void fn_8011097C(void* p, const char* v);
+ #else
+ void fn_8011097C(void* p, u32 v);
+ #endif
+ int fn_8011B77C(void* p, void* id);
+ #if TARGET_PC
+-void fn_80076D48(p32arg v, void* p);
++void fn_80076D48(const char* v, void* p);
+ #else
+ void fn_80076D48(u32 v, void* p);
+ #endif
+@@ -63,7 +64,7 @@
+ extern void* lbl_804CA4DC;
+ void fn_80118D24(void*);
+ #if TARGET_PC
+-u8 fn_801194FC(p32arg);
++u8 fn_801194FC(const char*);
+ #else
+ u8 fn_801194FC(u32);
+ #endif
+@@ -104,20 +105,30 @@
+         W(j, 0x08) = Rd(q);
+         W(j, 0x10) = Rd(q);
+         W(j, 0x14) = Rd(q);
+-        B(j, 0xE1) = fn_801194FC(Rd(q));
+-        fn_801115A8(j + 0x32, Rd(q));
+ #if TARGET_PC
++        B(j, 0xE1) = fn_801194FC((const char*)fe10_native_ptr32_decode(Rd(q)));
++        fn_801115A8(j + 0x32, (const char*)fe10_native_ptr32_decode(Rd(q)));
+         /* lbl_804CA4DC points into the DOL data (outside the window): pass the pointer */
+         if (fl) fn_8011AEA0(j + 0x4C, lbl_804CA4DC, 0, 2);
+ #else
++        B(j, 0xE1) = fn_801194FC(Rd(q));
++        fn_801115A8(j + 0x32, Rd(q));
          if (fl) fn_8011AEA0(j + 0x4C, (u32)lbl_804CA4DC, 0, 2);
  #endif
+         for (fl = 0; fl < nS; fl++) {
++#if TARGET_PC
++            fn_8011AEA0(j + 0x4C, fe10_native_ptr32_decode(Rd(q)), 0, 2);
++#else
+             fn_8011AEA0(j + 0x4C, Rd(q), 0, 2);
++#endif
+         }
+         v = Rd(q);
++#if TARGET_PC
++        if (v) fn_8011AEA0(j + 0x4C, fe10_native_ptr32_decode(v), 0, 2);
++#else
+         if (v) fn_8011AEA0(j + 0x4C, v, 0, 2);
++#endif
+ pp = j; for (tt = 0; tt < 2; ) { W(pp, 0xEC) = Rd(q); W(pp, 0xF0) = Rd(q); pp += 8; tt++; }
+         B(j, 0xE4) = q[0];
+         B(j, 0xE5) = q[1];
+         B(j, 0xE3) = q[2];
+@@ -146,7 +157,11 @@
+         B(j, 0x2F) = q[0x18];
+         B(j, 0x30) = q[0x19];
+         B(j, 0x31) = q[0x1A];
++#if TARGET_PC
++        fn_80076D48((const char*)fe10_native_ptr32_decode(W(j, 0)), j);
++#else
+         fn_80076D48(W(j, 0), j);
++#endif
+         {
+             u8* nq = q + 0x1E;
+             j += 0xFC;

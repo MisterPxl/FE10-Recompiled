@@ -34,6 +34,13 @@ NULL_SLOTS = frozenset({0x80380E14 + 8, 0x80380E14 + 0xC4,
                         *(0x80383024 + 8 + 4 * slot for slot in (0, 6, 13, 14, 15, 16))})
 
 
+# The two static Spr objects grow from 0x48 bytes on Wii to 0x58 bytes on x64 (8-byte vptr and pointers).
+PAD_ZERO_LAYOUTS = {
+    'lbl_803E7290': 0x58,
+    'lbl_803E72D8': 0x58,
+}
+
+
 def pad_vtables(dol, segments, symbols, covered, relocations, function_exports):
     regions = verify_vtables(PAD_VTABLES, dol, segments, symbols, covered, relocations,
                              function_exports, NULL_SLOTS)

@@ -18,7 +18,7 @@ from native_dol_relocations import Copy, PROC_NAMES, VIRTUAL_MEMBER, plan_reloca
 from native_dol_proc_scripts import emit as emit_proc_scripts, recognize as recognize_proc_scripts
 from native_dol_menu_init import ZERO_LAYOUTS
 from native_thp_overlay import ZERO_LAYOUTS as THP_ZERO_LAYOUTS
-from native_dol_pad import pad_vtables
+from native_dol_pad import PAD_ZERO_LAYOUTS, pad_vtables
 from native_dol_code_pointers import code_pointer_tables
 from native_dol_vtables import range_vtables
 
@@ -131,10 +131,13 @@ def dol_string_candidates(inventory, dol: Path | None = None):
                 continue
             if row['label'] in SDATA_STRINGS or row['label'] in STARTUP_STRING_POOLS:
                 rows.append(row)
-            elif (data is not None and row['classe'] == 'format_a_confirmer' and row['type'] == ''
+            elif (data is not None and row['type'] == ''
                     and row['section'] in AUTO_STRING_SECTIONS and row['couverture_dtk'] == '1'
-                    and row['relocations_dtk'] == '0' and row['mots_adresse_non_confirmes'] == '0'
-                    and row['taille_wii'].isdigit() and row['offset_dol'].startswith('0x')):
+                    and row['taille_wii'].isdigit() and row['offset_dol'].startswith('0x')
+                    and ((row['classe'] == 'format_a_confirmer' and row['relocations_dtk'] == '0'
+                          and row['mots_adresse_non_confirmes'] == '0')
+                         or (row['section'] == '.rodata' and row['classe'] == 'adresses_de_code'
+                             and row['relocations_dtk'] == row['vers_code']))):
                 start = int(row['offset_dol'], 16)
                 offsets = string_pool_offsets(data[start:start + int(row['taille_wii'])])
                 if offsets:
@@ -242,8 +245,14 @@ def stage_dol_data(tree: Path, inventory: Path, layouts_path: Path, out: Path, c
         if name in strings:
             section = (row['section'] if name in AUTO_STRING_OFFSETS
                        else '.rodata' if name in STARTUP_STRING_POOLS else '.sdata')
-            if (kind != 'format_a_confirmer' or symbol.section != section or row['couverture_dtk'] != '1'
-                    or row['relocations_dtk'] != '0' or row['mots_adresse_non_confirmes'] != '0'):
+            false_code_string = (
+                name in AUTO_STRING_OFFSETS and symbol.section == '.rodata'
+                and kind == 'adresses_de_code' and row['relocations_dtk'] == row['vers_code']
+            )
+            if (symbol.section != section or row['couverture_dtk'] != '1'
+                    or (not false_code_string and (
+                        kind != 'format_a_confirmer' or row['relocations_dtk'] != '0'
+                        or row['mots_adresse_non_confirmes'] != '0'))):
                 raise ValueError(f'{name}: inconsistent DOL string evidence')
             kind = ('startup_strings' if name in STARTUP_STRING_POOLS or name in AUTO_STRING_OFFSETS
                     else 'sdata_string')
@@ -264,7 +273,7 @@ def stage_dol_data(tree: Path, inventory: Path, layouts_path: Path, out: Path, c
 
         if kind == 'stockage_zero':
             minimum = max(ZERO_LAYOUTS.get(name, 0), DIALOGUE_ZERO_LAYOUTS.get(name, 0),
-                          THP_ZERO_LAYOUTS.get(name, 0))
+                          THP_ZERO_LAYOUTS.get(name, 0), PAD_ZERO_LAYOUTS.get(name, 0))
             if minimum:
                 capacity = max(capacity, minimum)
                 alignment = max(alignment, 8)
@@ -278,9 +287,20 @@ def stage_dol_data(tree: Path, inventory: Path, layouts_path: Path, out: Path, c
             offset = segment.offset + symbol.address - segment.address
             length = capacity if kind == 'octets' else symbol.size
             end = symbol.address + length
+            lo = bisect_left(sites, symbol.address - 3)
+            hi = bisect_left(sites, end)
+            false_string_relocs = (
+                kind == 'startup_strings' and name in AUTO_STRING_OFFSETS and lo < hi
+                and all(
+                    symbol.address <= site <= end - 4
+                    and b'\x00' in dol[offset + site - symbol.address:offset + site - symbol.address + 4]
+                    and relocations[site] not in {entry.address for entry in symbols.values()}
+                    for site in sites[lo:hi]
+                )
+            )
             if (offset != int(row['offset_dol'], 16) or not segment.contains(symbol.address, length)
                     or not any(start <= symbol.address and end <= stop for start, stop in covered)
-                    or bisect_left(sites, symbol.address - 3) != bisect_left(sites, end)):
+                    or (lo != hi and not false_string_relocs)):
                 raise ValueError(f'{name}: the range is not verified relocation-free data')
             copies, encoding = initialized_copies(name, kind, symbol.data_type,
                                                    dol[offset:offset + length], capacity, types)

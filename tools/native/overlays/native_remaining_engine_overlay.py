@@ -201,8 +201,50 @@ def resource_edits(edit: Edit) -> None:
          'u8* fn_8010AF20')
     edit(GAME / 'rP_80105B04/fn_80109B18.cpp', 'fn_80076D48(fe10_ld32(q + 4), q);',
          'fn_80076D48(FE10_PTRINT(fe10_p32(fe10_ld32(q + 4))), q);')
+    model_def_orig = '''struct ModelDef {
+    u8 pad0[4];
+    const char* name; /* 0x04 */
+    u16 flags;        /* 0x08 */
+    u8 padA[3];
+    u8 xD;            /* 0x0D */
+    u8 xE;            /* 0x0E */
+    u8 xF;            /* 0x0F */
+    s16 sub10;        /* 0x10 */
+    s16 sub12;        /* 0x12 */
+    void* snd;        /* 0x14 */
+};'''
+    model_def_pc = '''struct Fe10BePtr32Str {
+    u8 raw[4];
+    operator const char*() const { return (const char*)fe10_p32(fe10_ld32(raw)); }
+};
+struct Fe10BePtr32Void {
+    u8 raw[4];
+    operator void*() const { return fe10_p32(fe10_ld32(raw)); }
+};
+struct Fe10BeU16 {
+    u8 raw[2];
+    operator u16() const { return (u16)(((u16)raw[0] << 8) | raw[1]); }
+};
+struct Fe10BeS16 {
+    u8 raw[2];
+    operator s16() const { return (s16)(((u16)raw[0] << 8) | raw[1]); }
+};
+struct ModelDef {
+    u8 pad0[4];
+    Fe10BePtr32Str name;  /* 0x04 */
+    Fe10BeU16 flags;      /* 0x08 */
+    u8 padA[3];
+    u8 xD;                /* 0x0D */
+    u8 xE;                /* 0x0E */
+    u8 xF;                /* 0x0F */
+    Fe10BeS16 sub10;      /* 0x10 */
+    Fe10BeS16 sub12;      /* 0x12 */
+    Fe10BePtr32Void snd;  /* 0x14 */
+};
+typedef char fe10_modeldef_size_check[sizeof(ModelDef) == 0x18 ? 1 : -1];'''
     for name in ('800E1E00', '800E24F8', '800E28E4'):
         path = GAME / f'rK_800CF8BC/fn_{name}.cpp'
+        edit(path, model_def_orig, model_def_pc)
         edit(path, 'struct SubEntry {\n    u8 pad[4];\n    const char* name;',
              'struct SubEntry {\n    u8 pad[4];\n    u8 name[4];')
         edit(path, 'if (e) return e->name;', 'if (e) return (const char*)fe10_p32(fe10_ld32(e->name));')

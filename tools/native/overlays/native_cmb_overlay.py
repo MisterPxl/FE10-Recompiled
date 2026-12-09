@@ -554,3 +554,43 @@ CmbCmd* fn_800C3BC8(CmbCmd* c) {''')
         ('fn_800C3B1C, 0', 'fe10_native_resume_cmb_commands, 0'),
     ):
         edit(registry, original, replacement)
+
+    # CharFile() is a big-endian relocated resource (count, 32-bit window base, 0x30-byte records).
+    edit(loader, '''void fn_800C3D30(CharTbl* t) {
+    int* h = fn_80075FB4(CharFile(), 0x20);
+    t->n = h[0];
+    t->base = h[1];
+    CharEntry* e;
+    int off;
+    int i;
+    i = 0;
+    off = 0;
+    for (; i < t->n; off += 0x30, i++) {
+        e = (CharEntry*)(t->base + off);
+        fn_80076D48(*(const char**)(t->base + off), (CmbCmd*)e);
+        if (e->flags & 4) {
+            fn_80076D48(*(const char**)((u8*)e + 4), (CmbCmd*)e);
+        }
+    }
+}''', '''void fn_800C3D30(CharTbl* t) {
+    u8* h = (u8*)fn_80075FB4(CharFile(), 0x20);
+    t->n = (int)fe10_ld32(h);
+    t->base = fe10_ld32(h + 4);
+    u8* base = (u8*)fe10_p32(t->base);
+    int off = 0;
+    for (int i = 0; i < t->n; off += 0x30, i++) {
+        u8* e = base + off;
+        fn_80076D48((const char*)fe10_p32(fe10_ld32(e)), (CmbCmd*)e);
+        u16 flags = (u16)((e[0x20] << 8) | e[0x21]);
+        if (flags & 4) {
+            fn_80076D48((const char*)fe10_p32(fe10_ld32(e + 4)), (CmbCmd*)e);
+        }
+    }
+}''')
+    edit(loader, '''    int* h = fn_80075FB4(CharFile(), 0x20);
+    t->n = h[0];
+    t->base = h[1];''', '''    u8* h = (u8*)fn_80075FB4(CharFile(), 0x20);
+    t->n = (int)fe10_ld32(h);
+    t->base = fe10_ld32(h + 4);''')
+    edit(loader, 'fn_80291110(tmp, r->pid);',
+         'fn_80291110(tmp, (const char*)fe10_p32(fe10_ld32((const u8*)r + 0xC)));')

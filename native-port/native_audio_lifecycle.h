@@ -17,6 +17,9 @@ int fe10_sound_heap_level(void);
 int fe10_sound_heap_save(void);
 void fe10_sound_heap_restore(int level);
 int fe10_sound_load_group(unsigned int id, unsigned int block_size);
+void fe10_sound_handle_start(void* handle);
+void fe10_sound_handle_stop(void* handle, int fade_frames);
+void fe10_sound_handle_detach(void* handle);
 }
 
 struct NativeAudioFlags {

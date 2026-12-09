@@ -163,5 +163,14 @@ int fe10_sound_load_group(u32 id, u32 block_size) {
     nw4r::snd::SoundMemoryAllocatable *heap = fe10_sound_heap.get();
     return fe10_sound_archive_player.get()->LoadGroup(id, heap, block_size);
 }
+void fe10_sound_handle_start(void *handle) {
+    static_cast<nw4r::snd::SoundHandle *>(handle)->StartPrepared();
+}
+void fe10_sound_handle_stop(void *handle, int fade_frames) {
+    static_cast<nw4r::snd::SoundHandle *>(handle)->Stop(fade_frames);
+}
+void fe10_sound_handle_detach(void *handle) {
+    static_cast<nw4r::snd::SoundHandle *>(handle)->DetachSound();
+}
 
 } // extern "C"

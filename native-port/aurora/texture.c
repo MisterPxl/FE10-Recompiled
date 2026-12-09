@@ -512,6 +512,12 @@ void fn_80306018(struct fe10_tlut_obj *obj, const void *data, u32 format, u16 en
     unlock();
 }
 
+/* GXGetTlutObjNumEntries */
+u16 fn_8030604C(const struct fe10_tlut_obj *obj)
+{
+    return obj ? obj->num_entries : 0;
+}
+
 /* GXLoadTlut */
 void fn_80306054(const struct fe10_tlut_obj *obj, u32 tlut_name)
 {

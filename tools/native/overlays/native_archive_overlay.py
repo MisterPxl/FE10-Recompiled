@@ -318,3 +318,50 @@ def archive_lock_edits(edit: Callable[[Path, str, str], None]) -> None:
          '    M2C_FIELD(fe10_fe_sLock, u8 **, 0) = lbl_80380888;\n'
          '    fn_8031DD0C(fe10_fe_sLock + 4);\n}')
 
+    # Auto-decompiled FE accessors read Wii offsets (+0x50 flags, +0x54 rc, +0x60 data, +0x64 size).
+    # On x64, FE (archive_entry.h) has an 8-byte vptr so +0x50 is hash, not flags.
+    auto = Path('src/game/auto/80230000')
+    path = auto / 'fn_8023F7B8.c'
+    edit(path, '#include "game/auto/m2c_prelude.h"', '#include "game/auto/m2c_prelude.h"\n#include "archive_entry.h"')
+    edit(path, 'FE10_PROTO s8 * fn_8023DCC0(char *);', 'FE10_PROTO FE * fn_8023DCC0(char *);')
+    edit(path, '    s8 *temp_r3;', '    FE *temp_r3;')
+    edit(path, 'return M2C_FIELD(temp_r3, s32 *, 0x50);', 'return (s32)temp_r3->flags;')
+
+    path = auto / 'fn_8023F7EC.c'
+    edit(path, '#include "game/auto/m2c_prelude.h"', '#include "game/auto/m2c_prelude.h"\n#include "archive_entry.h"')
+    edit(path, 'u8* fn_8023DCC0(const char*);', 'FE* fn_8023DCC0(const char*);')
+    edit(path, '    u8 *t = fn_8023DCC0(a);', '    FE *t = fn_8023DCC0(a);')
+    edit(path, '        r = *(s32*)(t + 0x50) | arg1;\n        *(s32*)(t + 0x50) = r;',
+         '        r = (s32)t->flags | arg1;\n        t->flags = (u32)r;')
+
+    path = auto / 'fn_8023F838.c'
+    edit(path, '#include "game/auto/m2c_prelude.h"', '#include "game/auto/m2c_prelude.h"\n#include "archive_entry.h"')
+    edit(path, 'FE10_PROTO s8 * fn_8023DCC0(char *);', 'FE10_PROTO FE * fn_8023DCC0(char *);')
+    edit(path, '    s8 *temp_r3;', '    FE *temp_r3;')
+    edit(path, 'var_r3 = M2C_FIELD(temp_r3, s32 *, 0x50) & 0x200000;',
+         'var_r3 = (s32)(temp_r3->flags & 0x200000U);')
+
+    path = auto / 'fn_8023F880.c'
+    edit(path, '#include "game/auto/m2c_prelude.h"', '#include "game/auto/m2c_prelude.h"\n#include "archive_entry.h"')
+    edit(path, 's8 * fn_8023DCC0(void *);', 'FE * fn_8023DCC0(void *);')
+    edit(path, '    s8 *temp_r3;', '    FE *temp_r3;')
+    edit(path, 'return ((u32) M2C_FIELD(temp_r3, u32 *, 0x50) >> 0x15U) & 1;',
+         'return (s32)((temp_r3->flags >> 0x15U) & 1U);')
+
+    path = auto / 'fn_8023F8EC.c'
+    edit(path, '#include "game/auto/m2c_prelude.h"',
+         '#include "game/auto/m2c_prelude.h"\n#include "archive_entry.h"\n#include "archive_copy.h"')
+    edit(path, 'FE10_PROTO s8 * fn_8023DCC0(char *);', 'FE10_PROTO FE * fn_8023DCC0(char *);')
+    edit(path, 's32 fn_8023F8EC(', 'void *fn_8023F8EC(')
+    edit(path, '    s8 *temp_r3;', '    FE *temp_r3;')
+    edit(path, '    if ((temp_r3 == NULL) || ((s32) M2C_FIELD(temp_r3, u16 *, 0x54) == 0)) {\n        return 0;\n    }\n'
+               '    return M2C_FIELD(temp_r3, s32 *, 0x60);',
+         '    if ((temp_r3 == NULL) || (temp_r3->rc == 0)) {\n        return NULL;\n    }\n'
+         f'    return {ADDRESS}(temp_r3->data);')
+
+    path = auto / 'fn_8023FAF0.c'
+    edit(path, '#include "game/auto/m2c_prelude.h"', '#include "game/auto/m2c_prelude.h"\n#include "archive_entry.h"')
+    edit(path, 'FE10_PROTO s8 * fn_8023DCC0(char *);', 'FE10_PROTO FE * fn_8023DCC0(char *);')
+    edit(path, '    s8 *temp_r3;', '    FE *temp_r3;')
+    edit(path, 'return M2C_FIELD(temp_r3, s32 *, 0x64);', 'return (s32)temp_r3->size;')
+
