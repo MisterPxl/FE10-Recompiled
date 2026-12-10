@@ -1,5 +1,10 @@
 # Port status
 
+> **Archived:** Active Windows x64 porting has moved to
+> [`MisterPxl/fe10dc-port`](https://github.com/MisterPxl/fe10dc-port) (`win64` branch), forked from
+> [`Cenzo239/fe10dc-port`](https://github.com/Cenzo239/fe10dc-port). The notes below reflect the final state of
+> this earlier prototype before archiving.
+
 As of December 2026. How to build and run: [BUILD.md](BUILD.md). Findings on FE10's formats and systems:
 [porting-notes.md](porting-notes.md). Project direction: [AGENTS.md](../AGENTS.md).
 

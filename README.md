@@ -1,5 +1,12 @@
 # FE10 Recompiled
 
+> **Archived — superseded by [`fe10dc-port`](https://github.com/Cenzo239/fe10dc-port).**
+>
+> Active native PC port work has moved to our Windows x64 fork
+> [`MisterPxl/fe10dc-port`](https://github.com/MisterPxl/fe10dc-port) (branch `win64`), built on top of
+> [`Cenzo239/fe10dc-port`](https://github.com/Cenzo239/fe10dc-port) (CC0 1.0). This repository is kept as an
+> archive of the earlier from-scratch bring-up, porting notes, and revision 0 retargeting scripts.
+
 [![CI](https://github.com/MisterPxl/FE10-Recompiled/actions/workflows/ci.yml/badge.svg)](https://github.com/MisterPxl/FE10-Recompiled/actions/workflows/ci.yml)
 
 A native PC port of **Fire Emblem: Radiant Dawn** (Wii, RFEE01), built from its decompilation. Windows x64
